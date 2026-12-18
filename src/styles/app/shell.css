@@ -1,0 +1,36 @@
+:root {
+    color: #17231e;
+    background: #f5f7f3;
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+}
+
+body {
+    margin: 0;
+}
+
+a {
+    color: #215441;
+}
+
+a:focus-visible {
+    outline: 2px solid #215441;
+    outline-offset: 4px;
+}
+
+.app-shell {
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 5vw, 4rem);
+}
+
+.app-content {
+    padding-block: clamp(2.5rem, 8vw, 6rem);
+}
+
+.app-content h1 {
+    margin: 0 0 1.5rem;
+    font-size: clamp(2.3rem, 6vw, 4rem);
+    line-height: 1.1;
+    letter-spacing: -0.05em;
+}
