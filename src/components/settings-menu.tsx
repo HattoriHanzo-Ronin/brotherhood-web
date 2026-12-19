@@ -18,6 +18,7 @@ export default function SettingsMenu() {
         LOGIN,
         SETTINGS: { path: settingsPath, label: settingsLabel },
         ADMIN_USERS: { path: usersPath, label: usersLabel },
+        ADMIN_LOGS: { path: logsPath, label: logsLabel },
         CAT_VS_ZOMBIES: { path: catalogPath }
     } = NAVIGATION_ROUTES;
 
@@ -34,7 +35,7 @@ export default function SettingsMenu() {
     }
 
     const { admin } = USER_ROLE;
-    const { username, roles } = user;
+    const { username, roles, scope } = user;
 
     function closeMenu() {
         menu.current?.hidePopover();
@@ -72,7 +73,11 @@ export default function SettingsMenu() {
                         <NavLink className="app-nav-link" to={usersPath} onClick={closeMenu}>
                             {usersLabel}
                         </NavLink>
-
+                        {scope?.includes(admin) && (
+                            <NavLink className="app-nav-link" to={logsPath} onClick={closeMenu}>
+                                {logsLabel}
+                            </NavLink>
+                        )}
                         <button
                             className="app-nav-link"
                             type="button"
