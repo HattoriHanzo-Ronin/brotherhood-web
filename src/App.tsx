@@ -10,6 +10,7 @@ import ProtectedRoute from "./components/protected-route";
 import USER_ROLE from "./config/auth/user-role";
 import SettingsPage from "./pages/settings-page";
 import AdminUsersPage from "./pages/admin-users-page";
+import AdminLogsPage from "./pages/admin-logs-page";
 function NavigationLayout() {
     const { mode } = useTheme();
     const { path } = NAVIGATION_ROUTES.CAT_VS_ZOMBIES;
@@ -50,6 +51,9 @@ export default function App() {
                 </Route>
                 <Route element={<ProtectedRoute role={admin} />}>
                     <Route path={NAVIGATION_ROUTES.ADMIN_USERS.path} element={<AdminUsersPage />} />
+                </Route>
+                <Route element={<ProtectedRoute role={admin} scope={admin} />}>
+                    <Route path={NAVIGATION_ROUTES.ADMIN_LOGS.path} element={<AdminLogsPage />} />
                 </Route>
                 <Route path="*" element={<NotFoundPage />} />
             </Route>

@@ -1,0 +1,106 @@
+.log-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.log-filters select {
+    min-height: 2.5rem;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--control-border);
+    border-radius: 0.55rem;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+.log-filters select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.log-entries {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.log-entry {
+    display: grid;
+    gap: 0.65rem;
+    padding: clamp(0.85rem, 3vw, 1.25rem);
+    overflow-wrap: anywhere;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--surface);
+}
+
+.log-entry-heading,
+.log-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.log-entry-heading time {
+    font-family: ui-monospace, monospace;
+    font-size: 0.875rem;
+}
+
+.log-level {
+    padding: 0.1rem 0.55rem;
+    border-radius: 0.35rem;
+    background: var(--surface-hover);
+    color: var(--accent);
+    font-size: 0.875rem;
+    font-weight: 650;
+}
+
+.log-level[data-level="error"] {
+    color: var(--error-text);
+}
+
+.log-level[data-level="warn"] {
+    color: var(--warning-text);
+}
+
+.log-message,
+.log-metadata,
+.log-metadata dd {
+    margin: 0;
+}
+
+.log-message {
+    white-space: pre-wrap;
+}
+
+.log-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem 1.5rem;
+}
+
+.log-metadata dt {
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+}
+
+.log-entry summary {
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.log-entry pre {
+    margin: 0.4rem 0 0;
+    white-space: pre-wrap;
+}
+
+.log-pagination {
+    justify-content: center;
+    margin-top: 1rem;
+}
