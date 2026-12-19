@@ -176,3 +176,4 @@
 - **Account settings:** Change the current username and password through the authenticated account settings screen.
 - **WebSocket notifications:** Same-origin WebSocket sessions with subscription acknowledgements, renewal, reconnection and users-only notifications; list loading starts immediately.
 - **User administration:** Administrative user creation, editing and deletion, scoped permissions, three-column listing and shared name search with a clear control.
+- **Linked accounts:** Select existing main accounts by username, send their IDs and display main/secondary account names from the full available user list.
