@@ -1,0 +1,75 @@
+import type { ApiErrorResponse, ApiResponse } from "../types/api/api-response";
+import type { ApiRequest, ApiRequestOptions, EmptyApiRequest } from "../types/api/api-request";
+
+/**
+ * Browser client for HTTP requests
+ *
+ * @author HattoriHanzo-Ronin
+ */
+export default class ApiUtils {
+    private static readonly REQUEST_TIMEOUT_MS = 10000;
+
+    private readonly send: typeof fetch;
+
+    constructor(send: typeof fetch = globalThis.fetch.bind(globalThis)) {
+        this.send = send;
+    }
+
+    /** Normalizes HTTP and network results for JSON and empty responses */
+    protected request(params: EmptyApiRequest): Promise<ApiResponse<void>>;
+    protected request<T>(params: ApiRequest): Promise<ApiResponse<T>>;
+    protected async request<T>({
+        path,
+        method = "GET",
+        body,
+        empty = false
+    }: ApiRequestOptions): Promise<ApiResponse<T | void>> {
+        const requestHeaders = new Headers();
+        if (body) {
+            requestHeaders.set("Content-Type", "application/json");
+        }
+
+        const timeout = ApiUtils.REQUEST_TIMEOUT_MS;
+        let response: Response;
+        try {
+            response = await this.send(path, {
+                method,
+                credentials: "same-origin",
+                cache: "no-store",
+                signal: AbortSignal.timeout(timeout),
+                headers: requestHeaders,
+                body: body && JSON.stringify(body)
+            });
+        } catch {
+            return { success: false, error: { code: "NETWORK_ERROR", message: "No se pudo conectar con la API." } };
+        }
+
+        const { status, ok, headers } = response;
+        const version = headers.get("Data-Version") ?? undefined;
+
+        if (!ok) {
+            const error: ApiErrorResponse = await response.json().catch(function fallback(): ApiErrorResponse {
+                return { code: "HTTP_ERROR", message: "La API no pudo completar la solicitud." };
+            });
+            return { success: false, error: { ...error, status } };
+        }
+
+        if (empty) {
+            return { success: true, data: undefined };
+        }
+
+        try {
+            const data: T = await response.json();
+            return {
+                success: true,
+                data,
+                ...(version !== undefined && { version })
+            };
+        } catch {
+            return {
+                success: false,
+                error: { code: "RESPONSE_READ_ERROR", message: "No se pudo leer la respuesta de la API.", status }
+            };
+        }
+    }
+}
