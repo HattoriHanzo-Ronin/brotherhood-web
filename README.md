@@ -6,7 +6,7 @@
 [![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration and shared API execution.
+Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution and personal account settings.
 
 ```mermaid
 flowchart LR
@@ -14,6 +14,7 @@ flowchart LR
     App --> Home[Collection home]
     App --> NotFound[Not-found page]
     App --> Login[Sign in]
+    App --> Account[Personal account settings]
     System[System color preference] --> Theme[ThemeProvider]
     Theme --> App
 ```
@@ -22,23 +23,24 @@ flowchart LR
 
 The repository provides a common foundation for the Brotherhood web interface. Routed pages share navigation, theme colors and layout, while components, configuration, types and styles are organized by responsibility.
 
-The current version establishes the themed shell, shared API/form infrastructure and authentication flow. The home page displays an initial collection empty state; it does not fetch collection data.
+The current version establishes the themed shell, shared API/form infrastructure, authentication flow and personal account settings. The home page displays an initial collection empty state; it does not fetch collection data.
 
 ## Features
 
-| Area            | Capabilities                                                                                                    |
-| --------------- | --------------------------------------------------------------------------------------------------------------- |
-| Theme           | Follow the system light/dark preference and react to preference changes while the page is open                  |
-| Appearance      | Separate light and dark WebP backgrounds, shared color variables and a Brotherhood favicon                      |
-| Navigation      | Sticky shared header, active home link and browser history through React Router                                 |
-| Routing         | Home, compatibility home, login and not-found routes                                                            |
-| Layout          | Responsive spacing, system fonts and visible keyboard focus                                                     |
-| Tooling         | Strict TypeScript, ESLint, Prettier, Vite development server and production build                               |
-| HTTP transport  | Injected fetch client, typed JSON/empty responses, same-origin cookies, request timeout and normalized failures |
-| Form feedback   | Shared submission state, field error rendering, text value extraction and form styles                           |
-| Authentication  | Cookie-based login, session restoration, renewal and logout                                                     |
-| Access control  | Reusable role/scope guard and account-scoped administration mode                                                |
-| Password fields | Accessible show/hide control shared by credential inputs                                                        |
+| Area             | Capabilities                                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- |
+| Theme            | Follow the system light/dark preference and react to preference changes while the page is open                  |
+| Appearance       | Separate light and dark WebP backgrounds, shared color variables and a Brotherhood favicon                      |
+| Navigation       | Sticky shared header, active home link and browser history through React Router                                 |
+| Routing          | Home, compatibility home, login, account settings and not-found routes                                          |
+| Layout           | Responsive spacing, system fonts and visible keyboard focus                                                     |
+| Tooling          | Strict TypeScript, ESLint, Prettier, Vite development server and production build                               |
+| HTTP transport   | Injected fetch client, typed JSON/empty responses, same-origin cookies, request timeout and normalized failures |
+| Form feedback    | Shared submission state, field error rendering, text value extraction and form styles                           |
+| Authentication   | Cookie-based login, session restoration, renewal and logout                                                     |
+| Access control   | Reusable role/scope guard and account-scoped administration mode                                                |
+| Password fields  | Accessible show/hide control shared by credential inputs                                                        |
+| Account settings | Update the current username and password with shared API feedback and session synchronization                   |
 
 The interface is in Spanish. The initial home retains the “Colección NFT” heading and its empty-state message.
 
@@ -53,6 +55,9 @@ flowchart TD
     Login -->|Success| Home[Compatibility home]
     Session -->|Yes| Home
     Home --> Settings[Account menu]
+    Settings --> Account[Personal account settings]
+    Account --> Username[Update username and session metadata]
+    Account --> Password[Change password and clear form on success]
     Settings --> Logout[Revoke session]
     Logout --> Guest
 ```
@@ -62,9 +67,10 @@ flowchart TD
 | `/`               | Initial collection home                                               |
 | `/cat-vs-zombies` | Compatibility route rendering the same initial home                   |
 | `/login`          | Credential form; authenticated users return to the compatibility home |
+| `/settings`       | Authenticated account settings                                        |
 | Other paths       | Page not found with a return link                                     |
 
-`OperationProvider` attempts to restore the cookie session when the application starts. The home still displays the initial collection empty state. The reusable `ProtectedRoute` component is available for later authenticated screens; the existing home routes remain public.
+`OperationProvider` attempts to restore the cookie session when the application starts. The home still displays the initial collection empty state. `ProtectedRoute` protects `/settings` while the existing home routes remain public. Missing sessions redirect to `/login`; role/scope checks remain available for later restricted screens.
 
 ## Architecture
 
@@ -91,12 +97,13 @@ flowchart TD
 | `src/App.tsx`           | Define routes, apply the theme to the shell and compose the navigation layout |
 | `src/components`        | Provide navigation, providers, route guards, password inputs and API feedback |
 | `src/config/navigation` | Centralize route paths, labels and the router base path                       |
-| `src/pages`             | Render the home, login and not-found screens                                  |
+| `src/pages`             | Render the home, login, account settings and not-found screens                |
 | `src/hooks`             | Manage shared form submission state                                           |
 | `src/utils`             | Implement HTTP transport, session management and form value helpers           |
 | `src/types/api`         | Define request, response and feedback contracts                               |
 | `src/types/auth`        | Define session, dependency and route-guard contracts                          |
 | `src/types/operation`   | Define shared authentication and API execution contracts                      |
+| `src/types/users`       | Define the account update contract and its shared user-record base types      |
 | `src/types/theme`       | Define the theme mode and context contract                                    |
 | `src/styles`            | Organize static styles by layout, component and page                          |
 
@@ -131,11 +138,13 @@ Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_
 
 Authentication introduces the first domain methods. The underlying `request` method is now private:
 
-| Method   | Path            | Purpose                                                    |
-| -------- | --------------- | ---------------------------------------------------------- |
-| `POST`   | `/auth`         | Submit credentials and establish the cookie session        |
-| `POST`   | `/auth/refresh` | Restore or renew the cookie session                        |
-| `DELETE` | `/auth`         | Revoke the session, expecting an empty successful response |
+| Method   | Path              | Purpose                                                             |
+| -------- | ----------------- | ------------------------------------------------------------------- |
+| `POST`   | `/auth`           | Submit credentials and establish the cookie session                 |
+| `POST`   | `/auth/refresh`   | Restore or renew the cookie session                                 |
+| `DELETE` | `/auth`           | Revoke the session, expecting an empty successful response          |
+| `PATCH`  | `/users`          | Update the current account username using its ID                    |
+| `PATCH`  | `/users/password` | Change the current password, expecting an empty successful response |
 
 ### Shared form feedback
 
@@ -153,11 +162,21 @@ Logout waits for an in-flight refresh and can renew an expired access cookie bef
 
 ### Login, navigation and access control
 
-The login form uses shared API field feedback, submission state and a password input with accessible show/hide actions. Guests see a sign-in link; authenticated users see their username, a red logout action and, for ADMIN accounts, an administration-mode toggle.
+The login form uses shared API field feedback, submission state and a password input with accessible show/hide actions. Guests see a sign-in link; authenticated users see their username, a red logout action and, for ADMIN accounts, an administration-mode toggle. Authenticated users can open “Mi cuenta” from that menu.
 
 Administration mode is keyed to the signed-in account. Enabling it navigates to the compatibility home. It does not grant API permissions or introduce administrative screens at this stage.
 
 `ProtectedRoute` waits for session restoration, redirects guests to `/login` and redirects users lacking a required role or scope to `/cat-vs-zombies`. The API remains responsible for authorization and request validation.
+
+### Personal account settings
+
+The protected `/settings` page contains independent username and password forms. Both use shared submission state and API feedback, and the password fields reuse the accessible visibility control. The forms are keyed by user ID so switching accounts resets their state.
+
+The username form trims the submitted name and skips unchanged values. It sends `{ id, username }` to `PATCH /users`, then updates the active session username after success. `AuthUtils` also preserves a username edit made while a session refresh is in flight, preventing that refresh response from replacing the local update for the same account.
+
+The password form sends `{ currentPassword, newPassword }` to `PATCH /users/password`. A successful empty response clears the password fields and shows a confirmation. Failed submissions retain the fields and display the API's error details.
+
+Account update permissions, including limited administration scopes, remain enforced by the API. These screens do not add administrative user-management actions.
 
 ## Technical stack
 
@@ -196,7 +215,7 @@ Configure the Vite development and preview proxy target in `.env`:
 API_BROTHERHOOD_TARGET=http://127.0.0.1:3000
 ```
 
-Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth` and its subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration and logout.
+Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth`, `/users` and their subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration, logout and account updates.
 
 The setting belongs to the Vite server, not browser-side code or a runtime variable read by the static production build. Real `.env` files remain excluded from Git.
 
@@ -209,7 +228,7 @@ pnpm preview
 
 The build checks TypeScript and generates the static application in `dist/`. The preview command serves that build locally for inspection.
 
-For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth` and its subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. The static build does not provide that proxy. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
+For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth`, `/users` and their subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. The static build does not provide that proxy. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
 
 ## Quality checks
 
@@ -225,7 +244,7 @@ To apply formatting:
 pnpm format
 ```
 
-This version has no automated test suite. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout.
+This version has no automated test suite. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback.
 
 ## Project structure
 
@@ -254,6 +273,7 @@ brotherhood-web/
 |   |-- pages/
 |   |   |-- home-page.tsx
 |   |   |-- login-page.tsx
+|   |   |-- settings-page.tsx
 |   |   `-- not-found-page.tsx
 |   |-- styles/
 |   |   |-- app/
@@ -264,8 +284,9 @@ brotherhood-web/
 |   |   |-- auth/
 |   |   |-- forms/
 |   |   |-- operation/
-|   |   `-- theme/
-|   |       `-- theme-context.ts
+|   |   |-- theme/
+|   |   |   `-- theme-context.ts
+|   |   `-- users/
 |   |-- utils/
 |   |   |-- api-utils.ts
 |   |   |-- auth-utils.ts
@@ -298,10 +319,12 @@ brotherhood-web/
 - **Cookie-owned session:** browser cookies carry the session; React keeps user/session metadata rather than storing tokens.
 - **Session-aware retries:** generation/revision checks coordinate renewal and prevent stale request results from crossing account sessions.
 - **Account-scoped administration mode:** switching accounts does not carry an enabled administration mode to another account.
+- **Session-consistent account edits:** a successful username update immediately changes the active session metadata and survives a concurrent refresh for that account.
+- **Independent account forms:** username and password changes have separate submission/error state, with password fields reset only after a successful change.
 
 ## Scope and verification notes
 
-- The implemented routes are the initial home, compatibility home, login and wildcard not-found page. Personal account settings, user/log administration, WebSocket notifications and game catalogs are outside this version.
+- The implemented routes are the initial home, compatibility home, login, protected account settings and wildcard not-found page. User/log administration, linked accounts, WebSocket notifications and game catalogs are outside this version.
 - The system theme controls the shared shell, header and backgrounds. The initial collection placeholder retains its existing page-specific styles.
 - The build generates static assets. Production hosting and server deployment are separate responsibilities.
 
