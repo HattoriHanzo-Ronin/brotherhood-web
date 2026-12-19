@@ -6,11 +6,12 @@ import type { SessionUser } from "../auth/session";
 export type ApiOperation<T> = (api: ApiUtils) => Promise<ApiResponse<T>>;
 export type ExecuteApiRequest = <T>(request: ApiOperation<T>) => Promise<ApiResponse<T>>;
 
-/** Authentication and API operations shared by the routed screens */
+/** Authentication, notifications and API operations shared by the routed screens */
 export type OperationContext = {
     readonly user: SessionUser | null;
     readonly isRestoringSession: boolean;
     readonly authManager: AuthUtils;
+    readonly subscribeToSocket: ApiUtils["subscribeToSocket"];
     readonly isAdministrationMode: boolean;
     readonly setAdministrationMode: (enabled: boolean) => void;
     readonly executeApiRequest: ExecuteApiRequest;

@@ -4,9 +4,11 @@ import { useNavigate } from "react-router";
 import SESSION_EXPIRED from "../config/auth/session-expired";
 import USER_ROLE from "../config/auth/user-role";
 import NAVIGATION_ROUTES from "../config/navigation/navigation-routes";
+import SOCKET_ENTITY from "../config/socket/socket-entity";
 import type { ApiResponse } from "../types/api/api-response";
 import type { SessionUser, SessionVersion } from "../types/auth/session";
 import type { ApiOperation, OperationContext } from "../types/operation/operation-context";
+import type { SocketSubscription } from "../types/socket/socket-session";
 import ApiUtils from "../utils/api-utils";
 import AuthUtils from "../utils/auth-utils";
 
@@ -92,8 +94,29 @@ export default function OperationProvider(props: PropsWithChildren) {
             active = false;
         };
     }, [authManager]);
+
+    const subscribeToSocket = useCallback(
+        (subscription: SocketSubscription) => api.subscribeToSocket(subscription),
+        [api]
+    );
     const userId = user?.id;
     const hasAdminRole = user?.roles.includes(admin) ?? false;
+    const authRevision = authManager.version.revision;
+
+    useEffect(() => {
+        if (isRestoringSession || !userId || !hasAdminRole) {
+            return undefined;
+        }
+
+        return api.startSocket({
+            entities: [SOCKET_ENTITY.users],
+            dependencies: { executeApiRequest, getSessionVersion: () => authManager.version, renewAuth }
+        });
+    }, [api, authManager, executeApiRequest, renewAuth, isRestoringSession, userId, hasAdminRole]);
+
+    useEffect(() => {
+        api.syncSocketAuth();
+    }, [api, authRevision]);
 
     const adminId = hasAdminRole ? userId : undefined;
 
@@ -105,6 +128,7 @@ export default function OperationProvider(props: PropsWithChildren) {
         user,
         isRestoringSession,
         authManager,
+        subscribeToSocket,
         executeApiRequest,
         isAdministrationMode: adminId !== undefined && adminId === administrationUserId,
         setAdministrationMode
