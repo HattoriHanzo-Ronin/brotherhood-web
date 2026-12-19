@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ApiFeedback from "../components/api-feedback";
 import { useOperationContext } from "../components/operation-provider";
 import LOG_LEVEL from "../config/logs/log-level";
 import NAVIGATION_ROUTES from "../config/navigation/navigation-routes";
-import type { ApiResponse } from "../types/api/api-response";
-import type { LogLevel } from "../types/logs/log-record";
+import type { ApiResponse, ApiSuccess } from "../types/api/api-response";
+import type { LogLevel, LogPage } from "../types/logs/log-record";
 import type { LogEntryProps, LogPageResult } from "../types/logs/log-view";
 import "../styles/pages/admin-logs-page.css";
 
@@ -72,11 +72,13 @@ export default function AdminLogsPage() {
     const [reading, setReading] = useState<LogPageResult | null>(null);
     const [date, setDate] = useState<string>("");
     const [level, setLevel] = useState<LogLevel | undefined>(undefined);
+    const [page, setPage] = useState<number>(1);
     const [refresh, setRefresh] = useState<number>(0);
+    const cache = useRef(new Map<string, ApiSuccess<LogPage>>());
 
     const options = dates?.success ? dates.data : [];
     const selectedDate = options.includes(date) ? date : (options[0] ?? "");
-    const selectedPage = 1;
+    const selectedPage = date === selectedDate ? page : 1;
     const owner = user?.id;
     const key = JSON.stringify([owner, selectedDate, selectedPage, level]);
     const result = reading?.key === key ? reading.response : undefined;
@@ -101,12 +103,22 @@ export default function AdminLogsPage() {
             }
 
             let active = true;
+            const cached = cache.current.get(key);
 
             async function load() {
-                const query = { date: selectedDate, page: selectedPage, level };
+                const query = { date: selectedDate, page: selectedPage, level, cached };
                 const response = await executeApiRequest((api) => api.getLogPage(query));
                 if (!active) {
                     return;
+                }
+
+                if (response.success) {
+                    cache.current.set(key, response);
+                    const lastPage = Math.max(response.data.totalPages, 1);
+                    if (selectedPage > lastPage) {
+                        setPage(lastPage);
+                        return;
+                    }
                 }
 
                 setReading({ key, response });
@@ -121,6 +133,11 @@ export default function AdminLogsPage() {
         [executeApiRequest, key, level, refresh, selectedDate, selectedPage]
     );
 
+    function changePage(targetPage: number) {
+        setDate(selectedDate);
+        setPage(targetPage);
+    }
+
     return (
         <section className="admin-logs-page">
             <h1>{NAVIGATION_ROUTES.ADMIN_LOGS.label}</h1>
@@ -133,6 +150,7 @@ export default function AdminLogsPage() {
                         disabled={!options.length}
                         onChange={({ currentTarget: { value } }) => {
                             setDate(value);
+                            setPage(1);
                         }}
                     >
                         {!options.length && <option value="">Sin fechas disponibles</option>}
@@ -147,6 +165,7 @@ export default function AdminLogsPage() {
                         disabled={!selectedDate}
                         onChange={({ currentTarget: { value } }) => {
                             setLevel(LEVELS.find((option) => option === value));
+                            setPage(1);
                         }}
                     >
                         <option value="">Todos</option>
@@ -176,6 +195,29 @@ export default function AdminLogsPage() {
                         </ul>
                     ) : (
                         <p>No hay registros para estos filtros.</p>
+                    )}
+                    {result.data.totalPages > 1 && (
+                        <nav className="log-pagination" aria-label="Paginación de logs">
+                            <button
+                                className="form-action-secondary"
+                                type="button"
+                                disabled={selectedPage <= 1}
+                                onClick={() => changePage(selectedPage - 1)}
+                            >
+                                Anterior
+                            </button>
+                            <span>
+                                Página {selectedPage} de {result.data.totalPages}
+                            </span>
+                            <button
+                                className="form-action-secondary"
+                                type="button"
+                                disabled={result.data.nextPage === null}
+                                onClick={() => changePage(result.data.nextPage ?? selectedPage)}
+                            >
+                                Siguiente
+                            </button>
+                        </nav>
                     )}
                 </>
             )}
