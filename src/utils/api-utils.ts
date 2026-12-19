@@ -10,7 +10,12 @@ import type {
     SocketSubscription
 } from "../types/socket/socket-session";
 import type { ApiRequest, ApiRequestOptions, EmptyApiRequest } from "../types/api/api-request";
-import type { UpdateUsernameRequest } from "../types/users/user-record";
+import type {
+    CreateUserRequest,
+    UpdateUsernameRequest,
+    UpdateUserRequest,
+    UserRecord
+} from "../types/users/user-record";
 
 /**
  * Browser client for HTTP requests and WebSocket notifications
@@ -61,6 +66,57 @@ export default class ApiUtils {
      */
     logout(): Promise<ApiResponse<void>> {
         return this.request({ path: "/auth", method: "DELETE", empty: true });
+    }
+
+    /**
+     * Returns the users within the administrator's scope
+     *
+     * @returns {Promise<ApiResponse<UserRecord[]>>} Users available to the administrator
+     */
+    getUsers(): Promise<ApiResponse<UserRecord[]>> {
+        return this.request({ path: "/users" });
+    }
+
+    /**
+     * Creates a user
+     *
+     * @param {string} params.username Account username
+     * @param {string} params.password Initial password
+     * @param {boolean} params.active Whether the account is active
+     * @param {Role[]} [params.roles] Account roles
+     * @param {Role[]} [params.scope] Administration scope
+     * @returns {Promise<ApiResponse<UserRecord>>} Created user
+     */
+    createUser(body: CreateUserRequest): Promise<ApiResponse<UserRecord>> {
+        return this.request({ path: "/users", method: "POST", body });
+    }
+
+    /**
+     * Updates a user
+     *
+     * @param {string} params.id User identifier
+     * @param {string} [params.username] New username
+     * @param {string} [params.password] New password
+     * @param {boolean} [params.active] Whether the account is active
+     * @param {Role[]} [params.roles] Account roles
+     * @param {Role[]} [params.scope] Administration scope
+     * @returns {Promise<ApiResponse<UserRecord>>} Updated user
+     */
+    updateUser(body: UpdateUserRequest): Promise<ApiResponse<UserRecord>> {
+        return this.request({ path: "/users", method: "PATCH", body });
+    }
+
+    /**
+     * Deletes a user
+     *
+     * @param {string} params.id User identifier
+     * @returns {Promise<ApiResponse<Pick<UserRecord, "id">>>} Deleted user identifier
+     */
+    deleteUser({ id }: Pick<UserRecord, "id">): Promise<ApiResponse<Pick<UserRecord, "id">>> {
+        return this.request({
+            path: `/users/${encodeURIComponent(id)}`,
+            method: "DELETE"
+        });
     }
 
     /**
