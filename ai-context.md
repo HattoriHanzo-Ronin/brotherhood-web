@@ -178,3 +178,4 @@
 - **User administration:** Administrative user creation, editing and deletion, scoped permissions, three-column listing and shared name search with a clear control.
 - **Linked accounts:** Select existing main accounts by username, send their IDs and display main/secondary account names from the full available user list.
 - **Log inspection:** Full ADMIN role and scope access to UTC log dates, severity filters, pagination and owner-specific conditional ETag caching.
+- **Town catalog:** CVZ-only town character listing with gifts, costs and shared name search; missing roles never fetch the restricted list.
