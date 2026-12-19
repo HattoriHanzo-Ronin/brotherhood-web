@@ -1,18 +1,32 @@
 import type { ApiErrorResponse, ApiResponse } from "../types/api/api-response";
 import type { ChangePasswordRequest, LoginRequest, SessionResponse, SessionUser } from "../types/auth/session";
+import type {
+    SocketChannel,
+    SocketConnection,
+    SocketMessage,
+    SocketSession,
+    SocketSignal,
+    SocketStartOptions,
+    SocketSubscription
+} from "../types/socket/socket-session";
 import type { ApiRequest, ApiRequestOptions, EmptyApiRequest } from "../types/api/api-request";
-import type { SocketSession } from "../types/socket/socket-session";
 import type { UpdateUsernameRequest } from "../types/users/user-record";
 
 /**
- * Browser client for HTTP requests
+ * Browser client for HTTP requests and WebSocket notifications
  *
  * @author HattoriHanzo-Ronin
  */
 export default class ApiUtils {
     private static readonly REQUEST_TIMEOUT_MS = 10000;
+    private static readonly RETRY_START_MS = 1000;
+    private static readonly RETRY_LIMIT_MS = 15000;
+    private static readonly SUBSCRIPTION_TIMEOUT_MS = 30000;
+    private static readonly MAX_TIMER_DELAY_MS = 2_147_483_647;
 
     private readonly send: typeof fetch;
+    private readonly subscriptions = new Set<SocketSubscription>();
+    private channel: SocketChannel | null = null;
 
     constructor(send: typeof fetch = globalThis.fetch.bind(globalThis)) {
         this.send = send;
@@ -89,6 +103,175 @@ export default class ApiUtils {
             path: `/socket-sessions/${encodeURIComponent(id)}/refresh`,
             method: "POST"
         });
+    }
+
+    /**
+     * Opens the notification channel for the current account
+     *
+     * @param {SocketEntity[]} params.entities Entities to subscribe to
+     * @param {SocketDependencies} params.dependencies API execution and session renewal callbacks
+     * @returns {() => void} Closes the channel
+     */
+    startSocket({ entities, dependencies }: SocketStartOptions): () => void {
+        const channel: SocketChannel = { entities, dependencies, retryDelay: ApiUtils.RETRY_START_MS };
+        this.channel = channel;
+        void this.connect(channel);
+
+        return () => {
+            if (this.channel === channel) {
+                this.channel = null;
+                this.disconnect(channel);
+            }
+        };
+    }
+
+    /**
+     * Subscribes to changes for an entity
+     *
+     * @param {SocketEntity} params.entity Entity to observe
+     * @param {(signal: SocketSignal) => void} params.notify Receives changes and synchronization signals
+     * @returns {() => void} Removes the subscription
+     */
+    subscribeToSocket(subscription: SocketSubscription): () => void {
+        this.subscriptions.add(subscription);
+        const { entity, notify } = subscription;
+        const channel = this.channel;
+        if (channel?.connection?.subscribed && channel.entities.includes(entity)) {
+            notify({ entity, sync: true });
+        }
+
+        return () => {
+            this.subscriptions.delete(subscription);
+        };
+    }
+
+    /** Opens the socket and waits for the server to acknowledge subscriptions */
+    private async connect(channel: SocketChannel): Promise<void> {
+        const response = await channel.dependencies.executeApiRequest(() => this.createSocketSession());
+        if (this.channel !== channel) {
+            if (response.success) {
+                void this.closeSocketSession({ id: response.data.id });
+            }
+
+            return;
+        }
+
+        if (!response.success) {
+            this.retry(channel);
+            return;
+        }
+
+        const { id, expiresAt } = response.data;
+        let socket: WebSocket;
+        try {
+            const url = new URL(`/events/${encodeURIComponent(id)}`, window.location.href);
+            url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+            socket = new WebSocket(url);
+        } catch {
+            void this.closeSocketSession({ id });
+            this.retry(channel);
+            return;
+        }
+
+        const connection: SocketConnection = { id, socket, subscribed: false, extending: false };
+        channel.connection = connection;
+        socket.addEventListener("open", () => {
+            if (this.isCurrent(channel, connection)) {
+                socket.send(JSON.stringify({ entities: channel.entities }));
+            }
+        });
+        socket.addEventListener("message", ({ data }) => this.receive(channel, connection, data));
+        socket.addEventListener("close", () => {
+            if (this.isCurrent(channel, connection)) {
+                this.retry(channel);
+            }
+        });
+
+        const timeout = Math.min(ApiUtils.SUBSCRIPTION_TIMEOUT_MS, Date.parse(expiresAt) - Date.now());
+        this.schedule(channel, timeout, () => this.retry(channel));
+    }
+
+    /** Routes subscription acknowledgments and update notifications */
+    private receive(channel: SocketChannel, connection: SocketConnection, message: unknown): void {
+        if (!this.isCurrent(channel, connection) || typeof message !== "string") {
+            return;
+        }
+
+        let event: SocketMessage;
+        try {
+            event = JSON.parse(message);
+        } catch {
+            return;
+        }
+
+        if ("subscribed" in event && connection.subscribed) {
+            return;
+        }
+
+        if ("subscribed" in event) {
+            clearTimeout(channel.timer);
+            channel.retryDelay = ApiUtils.RETRY_START_MS;
+            connection.subscribed = true;
+            for (const entity of event.subscribed) {
+                this.dispatch({ entity, sync: true });
+            }
+
+            return;
+        }
+
+        if (connection.subscribed && "entity" in event) {
+            this.dispatch(event);
+        }
+    }
+
+    private retry(channel: SocketChannel): void {
+        this.disconnect(channel);
+        const { retryDelay } = channel;
+        this.schedule(channel, retryDelay, () => void this.connect(channel));
+        channel.retryDelay = Math.min(retryDelay * 2, ApiUtils.RETRY_LIMIT_MS);
+    }
+
+    private disconnect(channel: SocketChannel): void {
+        clearTimeout(channel.timer);
+        const { connection } = channel;
+        channel.connection = undefined;
+        if (!connection) {
+            return;
+        }
+
+        const { id, socket, subscribed } = connection;
+        socket.close();
+        if (!subscribed) {
+            void this.closeSocketSession({ id });
+        }
+    }
+
+    private closeSocketSession({ id }: Pick<SocketSession, "id">): Promise<ApiResponse<void>> {
+        return this.request({ path: `/socket-sessions/${encodeURIComponent(id)}`, method: "DELETE", empty: true });
+    }
+
+    private schedule(channel: SocketChannel, delay: number, run: () => void): void {
+        clearTimeout(channel.timer);
+        channel.timer = setTimeout(
+            () => {
+                if (this.channel === channel) {
+                    run();
+                }
+            },
+            Math.min(Math.max(0, delay), ApiUtils.MAX_TIMER_DELAY_MS)
+        );
+    }
+
+    private isCurrent(channel: SocketChannel, connection: SocketConnection): boolean {
+        return this.channel === channel && channel.connection === connection;
+    }
+
+    private dispatch(signal: SocketSignal): void {
+        for (const { entity, notify } of this.subscriptions) {
+            if (entity === signal.entity) {
+                notify(signal);
+            }
+        }
     }
 
     /** Normalizes HTTP and network results for JSON and empty responses */
