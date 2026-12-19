@@ -10,6 +10,7 @@ export type SessionUser = {
 export type SessionResponse = { readonly user: SessionUser };
 
 export type LoginRequest = { readonly username: string; readonly password: string };
+export type ChangePasswordRequest = { readonly currentPassword: string; readonly newPassword: string };
 
 /** Identifies an account session and its latest cookie renewal */
 export type SessionVersion = { readonly generation: number; readonly revision: number };
