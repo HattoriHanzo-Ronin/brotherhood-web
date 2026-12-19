@@ -6,12 +6,12 @@
 [![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution, personal account settings, same-origin WebSocket notifications, administrative user management with linked accounts and protected log inspection.
+Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution, personal account settings, same-origin WebSocket notifications, administrative user management with linked accounts, protected log inspection and the CVZ-only town character catalog.
 
 ```mermaid
 flowchart LR
     User[User] --> App[Brotherhood Web]
-    App --> Home[Collection home]
+    App --> Town[CVZ-only town character catalog]
     App --> NotFound[Not-found page]
     App --> Login[Sign in]
     App --> Account[Personal account settings]
@@ -25,7 +25,7 @@ flowchart LR
 
 The repository provides a common foundation for the Brotherhood web interface. Routed pages share navigation, theme colors and layout, while components, configuration, types and styles are organized by responsibility.
 
-The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts and protected log inspection. The home page displays an initial collection empty state; it does not fetch collection data.
+The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts, protected log inspection and the CVZ-only town character catalog. The root route redirects to the town catalog; only accounts with the CVZ role can fetch and view its characters.
 
 ## Features
 
@@ -33,8 +33,8 @@ The current version establishes the themed shell, shared API/form infrastructure
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Theme               | Follow the system light/dark preference and react to preference changes while the page is open                                     |
 | Appearance          | Separate light and dark WebP backgrounds, shared color variables and a Brotherhood favicon                                         |
-| Navigation          | Sticky shared header, active home link and browser history through React Router                                                    |
-| Routing             | Home, compatibility home, login, account settings, administrative users, logs and not-found routes                                 |
+| Navigation          | Sticky shared header, active town catalog link and browser history through React Router                                            |
+| Routing             | Town catalog, root redirect, login, account settings, administrative users, logs and not-found routes                              |
 | Layout              | Responsive spacing, system fonts and visible keyboard focus                                                                        |
 | Tooling             | Strict TypeScript, ESLint, Prettier, Vite development server and production build                                                  |
 | HTTP transport      | Injected fetch client, typed JSON/empty responses, same-origin cookies, request timeout, ETag revalidation and normalized failures |
@@ -49,8 +49,9 @@ The current version establishes the themed shell, shared API/form infrastructure
 | Name search         | Reusable header search with case/accent-insensitive matching and a clear control                                                   |
 | Linked accounts     | Select an existing main account by name and display main/secondary account names                                                   |
 | Log inspection      | Full ADMIN access, UTC dates, severity filters, pagination, details and conditional refresh                                        |
+| Town catalog        | CVZ-only character listing, gifts, friendship points, costs and shared name search                                                 |
 
-The interface is in Spanish. The initial home retains the “Colección NFT” heading and its empty-state message.
+The interface is in Spanish. The main navigation opens “Personajes del pueblo”.
 
 ## Application flow
 
@@ -58,10 +59,13 @@ The interface is in Spanish. The initial home retains the “Colección NFT” h
 flowchart TD
     Start[Application starts] --> Restore[Restore session through auth refresh]
     Restore --> Session{Authenticated user?}
-    Session -->|No| Guest[Home with sign-in link]
+    Session -->|No| Guest[Town sign-in message and link]
     Guest --> Login[Credential form]
-    Login -->|Success| Home[Compatibility home]
+    Login -->|Success| Home[Town catalog route]
     Session -->|Yes| Home
+    Home --> CVZ{CVZ role?}
+    CVZ -->|Yes| Characters[Load characters and search names]
+    CVZ -->|No| Denied[Show sign-in message without fetching characters]
     Session --> Role{ADMIN role?}
     Role -->|Yes| Socket[Start users notification channel]
     Logout --> Stop[Close current channel]
@@ -78,17 +82,17 @@ flowchart TD
     Logout --> Guest
 ```
 
-| Route             | Screen                                                                |
-| ----------------- | --------------------------------------------------------------------- |
-| `/`               | Initial collection home                                               |
-| `/cat-vs-zombies` | Compatibility route rendering the same initial home                   |
-| `/login`          | Credential form; authenticated users return to the compatibility home |
-| `/settings`       | Authenticated account settings                                        |
-| `/admin/users`    | User administration, restricted to the ADMIN role                     |
-| `/admin/logs`     | Log inspection, requiring both the ADMIN role and ADMIN scope         |
-| Other paths       | Page not found with a return link                                     |
+| Route             | Screen                                                        |
+| ----------------- | ------------------------------------------------------------- |
+| `/`               | Redirect to `/cat-vs-zombies`                                 |
+| `/cat-vs-zombies` | Town character catalog; data restricted to CVZ accounts       |
+| `/login`          | Credential form; authenticated users return to the town route |
+| `/settings`       | Authenticated account settings                                |
+| `/admin/users`    | User administration, restricted to the ADMIN role             |
+| `/admin/logs`     | Log inspection, requiring both the ADMIN role and ADMIN scope |
+| Other paths       | Page not found with a return link                             |
 
-`OperationProvider` attempts to restore the cookie session when the application starts. The home still displays the initial collection empty state. `ProtectedRoute` protects `/settings` and requires the ADMIN role for `/admin/users`, and requires both the ADMIN role and ADMIN scope for `/admin/logs`. The existing home routes remain public. Missing sessions redirect to `/login`; authenticated accounts without the required role return to the compatibility home.
+`OperationProvider` restores the cookie session at startup. The root redirects to `/cat-vs-zombies`, which waits for restoration and fetches its list only for accounts with the CVZ role. Guests and accounts without CVZ see “Debes iniciar sesión para ver el contenido.” without a character request. `ProtectedRoute` requires authentication for `/settings`, the ADMIN role for `/admin/users`, and both the ADMIN role and ADMIN scope for `/admin/logs`. Guests entering those protected routes go to `/login`; accounts missing the required role/scope return to the town route.
 
 ## Architecture
 
@@ -111,24 +115,25 @@ flowchart TD
     Theme --> Preference[matchMedia and useSyncExternalStore]
 ```
 
-| Layer                   | Responsibility                                                                                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------------- |
-| `src/main.tsx`          | Mount React, compose the router and providers, and load shell and form styles                            |
-| `src/App.tsx`           | Define routes, apply the theme to the shell and compose the navigation layout                            |
-| `src/components`        | Provide navigation, providers, route guards, name search, user editing, password inputs and API feedback |
-| `src/config/navigation` | Centralize route paths, labels and the router base path                                                  |
-| `src/pages`             | Render the home, login, account settings, administrative users, logs and not-found screens               |
-| `src/hooks`             | Manage shared form submission state and API list loading/refresh                                         |
-| `src/utils`             | Implement HTTP/WebSocket transport, session management and form helpers                                  |
-| `src/types/api`         | Define request, response and feedback contracts                                                          |
-| `src/types/auth`        | Define session, dependency and route-guard contracts                                                     |
-| `src/types/operation`   | Define shared authentication and API execution contracts                                                 |
-| `src/types/users`       | Define account updates, linked user records and user editor contracts                                    |
-| `src/types/search`      | Define generic search inputs and filtered-result callbacks                                               |
-| `src/types/logs`        | Define log records, pages, filters, cached requests and view state                                       |
-| `src/types/socket`      | Define socket sessions, subscriptions, messages and lifecycle dependencies                               |
-| `src/types/theme`       | Define the theme mode and context contract                                                               |
-| `src/styles`            | Organize static styles by layout, component and page                                                     |
+| Layer                      | Responsibility                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `src/main.tsx`             | Mount React, compose the router and providers, and load shell and form styles                            |
+| `src/App.tsx`              | Define routes, apply the theme to the shell and compose the navigation layout                            |
+| `src/components`           | Provide navigation, providers, route guards, name search, user editing, password inputs and API feedback |
+| `src/config/navigation`    | Centralize route paths, labels and the router base path                                                  |
+| `src/pages`                | Render the town catalog, login, account settings, administrative users, logs and not-found screens       |
+| `src/hooks`                | Manage shared form submission state and API list loading/refresh                                         |
+| `src/utils`                | Implement HTTP/WebSocket transport, session management and form helpers                                  |
+| `src/types/api`            | Define request, response and feedback contracts                                                          |
+| `src/types/auth`           | Define session, dependency and route-guard contracts                                                     |
+| `src/types/operation`      | Define shared authentication and API execution contracts                                                 |
+| `src/types/users`          | Define account updates, linked user records and user editor contracts                                    |
+| `src/types/search`         | Define generic search inputs and filtered-result callbacks                                               |
+| `src/types/cat-vs-zombies` | Define characters, gifts, nullable interaction metadata and catalog props                                |
+| `src/types/logs`           | Define log records, pages, filters, cached requests and view state                                       |
+| `src/types/socket`         | Define socket sessions, subscriptions, messages and lifecycle dependencies                               |
+| `src/types/theme`          | Define the theme mode and context contract                                                               |
+| `src/styles`               | Organize static styles by layout, component and page                                                     |
 
 ### System theme
 
@@ -138,9 +143,9 @@ Shell CSS variables define the colors and select the corresponding WebP backgrou
 
 ### Navigation and base path
 
-`NavigationMenu` renders the shared header and receives its contents through `children`. The layout owns the home link and the active administrative-users link, while `Outlet` renders the active page below the header. A header element is passed through outlet context, including protected routes, so pages can place the shared search control beside the account menu.
+`NavigationMenu` renders the shared header and receives its contents through `children`. The layout owns the town catalog link and the active administrative-users link, while `Outlet` renders the active page below the header. A header element is passed through outlet context, including protected routes, so pages can place the shared search control beside the account menu.
 
-`ROUTER_BASE_PATH` passes Vite's `BASE_URL` to `BrowserRouter`. The default configuration serves the application from `/`.
+`ROUTER_BASE_PATH` passes Vite's `BASE_URL` to `BrowserRouter`. The default configuration serves the application from `/`; the index route redirects to `/cat-vs-zombies` with history replacement.
 
 ### HTTP transport and errors
 
@@ -171,6 +176,7 @@ Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_
 | `POST`   | `/users`                            | Create a user with credentials, permitted access fields and an optional main-account ID |
 | `DELETE` | `/users/:id`                        | Delete a user using the encoded identifier in the path, without a body                  |
 | `PATCH`  | `/users/password`                   | Change the current password, expecting an empty successful response                     |
+| `GET`    | `/town-characters`                  | Read CVZ characters, gifts and nullable per-user interaction metadata                   |
 | `GET`    | `/logs`                             | List available log dates in UTC                                                         |
 | `GET`    | `/logs?date=...&page=...&level=...` | Read a log page with optional page/level and conditional ETag caching                   |
 | `POST`   | `/socket-sessions`                  | Allocate a notification session                                                         |
@@ -195,7 +201,7 @@ Logout waits for an in-flight refresh and can renew an expired access cookie bef
 
 The login form uses shared API field feedback, submission state and a password input with accessible show/hide actions. Guests see a sign-in link; authenticated users see their username, a red logout action and, for ADMIN accounts, an administration-mode toggle. Authenticated users can open “Mi cuenta” from that menu; ADMIN accounts also see “Administrar usuarios”; the “Logs” link additionally requires ADMIN in their scope.
 
-Administration mode is keyed to the signed-in account. Enabling it navigates to the compatibility home. It does not grant API permissions. Access to user administration depends on the ADMIN role, independently of that toggle.
+Administration mode is keyed to the signed-in account. Enabling it navigates to the town catalog route. At this stage the mode adds no character-management controls and does not permit listing characters without CVZ. It does not grant API permissions. Access to user administration depends on the ADMIN role, independently of that toggle.
 
 `ProtectedRoute` waits for session restoration, redirects guests to `/login` and redirects users lacking a required role or scope to `/cat-vs-zombies`. The API remains responsible for authorization and request validation.
 
@@ -227,7 +233,7 @@ After acknowledgement, the client extends the socket session and schedules renew
 
 The hook skips notifications whose version matches the last successful `Data-Version`. It serializes requests, queues a refresh when another request is in flight and ignores responses after cleanup. `updateItems` applies a local list transformation and requests revalidation; its mutation revision prevents an older in-flight response from replacing that local update.
 
-The administrative users screen uses this hook with the `users` entity. Home and personal account settings do not render API-backed lists.
+The administrative users screen uses this hook with the `users` entity. The town catalog passes a null entity, so its initial HTTP read does not subscribe to character notifications or wait for the socket. Personal account settings do not render an API-backed list.
 
 ### Administrative user management
 
@@ -254,6 +260,14 @@ Each record shows its timestamp, level, message, service, source and event, with
 Changing the date or severity resets the page to one. Previous/next controls follow the API pagination metadata; a page beyond the new last page falls back to the last valid page. When refreshed dates no longer contain the current date, the first available date is selected with page one.
 
 The in-memory cache is keyed by account ID, date, page and level. Revisited pages and the “Actualizar” action can send their cached ETag; refresh reloads dates and revalidates the selected page. Response state is matched to the same key, and effect cleanup ignores stale requests. Logs use HTTP reads and manual refresh; the existing WebSocket entity remains `users`.
+
+### Town character catalog
+
+`/cat-vs-zombies` is the main page and replaces the initial collection placeholder. The page waits for session restoration and enables `GET /town-characters` only when the user has the CVZ role. ADMIN without CVZ does not fetch the catalog, including when administration mode is enabled. Account-keyed catalog state resets on account changes.
+
+Each read-only card shows the character name and its gifts, including friendship points and non-null gem/gold costs. Characters without gifts have an explicit empty message. The response contract preserves nullable interaction dates for later functionality; this stage does not display interaction controls or portraits. Data and API errors are used directly without client schema validation or a bundled sample catalog.
+
+The page reuses the shared navigation search and displays loading, API failure, empty-list and no-match states. Cards use two columns from 37rem and one column on smaller screens. A single character or search result retains one of the two column widths instead of stretching across the row. The wider layout retains its side margins and gaps.
 
 ### Shared name search
 
@@ -296,7 +310,7 @@ Configure the Vite development and preview proxy target in `.env`:
 API_BROTHERHOOD_TARGET=http://127.0.0.1:3000
 ```
 
-Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth`, `/users`, `/socket-sessions`, `/logs` and their subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration, logout, account updates, user administration, log inspection and socket sessions.
+Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters` and their subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration, logout, account updates, user administration, log inspection, town catalog reads and socket sessions.
 
 They also proxy `/events/` with WebSocket support and `changeOrigin: true`.
 
@@ -311,7 +325,7 @@ pnpm preview
 
 The build checks TypeScript and generates the static application in `dist/`. The preview command serves that build locally for inspection.
 
-For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth`, `/users`, `/socket-sessions`, `/logs` and their subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. Forward `/events/:id` as a WebSocket connection with HTTP/1.1 and the `Upgrade` and `Connection` headers. HTTPS deployments require wss on the browser-facing connection. Apply the same upgrade support to any outer reverse proxy. The static build does not provide these production proxies. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
+For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters` and their subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. Forward `/events/:id` as a WebSocket connection with HTTP/1.1 and the `Upgrade` and `Connection` headers. HTTPS deployments require wss on the browser-facing connection. Apply the same upgrade support to any outer reverse proxy. The static build does not provide these production proxies. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
 
 ## Quality checks
 
@@ -327,7 +341,7 @@ To apply formatting:
 pnpm format
 ```
 
-This version has no automated test suite. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh. Controlled browser fixtures verify administrative user creation, editing, confirmed deletion and self-deletion, ADMIN role/scope behavior, API feedback, shared search and clearing, socket-driven refresh with an active query, desktop columns and mobile layout. Focused API/session checks verify CRUD payloads, encoded deletion paths and cleanup without clearing a newer session. Linked-account checks cover creation, changes, unchanged-field omission, explicit unlinking, candidate exclusions, unavailable-account fallbacks, API errors and list refresh while searching. Log checks cover conditional 304 responses and metadata preservation, full-ADMIN eligibility, filters, details, refresh, pagination boundaries, stale results and account-specific cache isolation. These checks do not replace interoperability testing against a deployed backend.
+This version has no automated test suite. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh. Controlled browser fixtures verify administrative user creation, editing, confirmed deletion and self-deletion, ADMIN role/scope behavior, API feedback, shared search and clearing, socket-driven refresh with an active query, desktop columns and mobile layout. Focused API/session checks verify CRUD payloads, encoded deletion paths and cleanup without clearing a newer session. Linked-account checks cover creation, changes, unchanged-field omission, explicit unlinking, candidate exclusions, unavailable-account fallbacks, API errors and list refresh while searching. Log checks cover conditional 304 responses and metadata preservation, full-ADMIN eligibility, filters, details, refresh, pagination boundaries, stale results and account-specific cache isolation. Town checks cover CVZ access and request gating, restoration/loading, gift costs and empty/error states, shared search, root/navigation behavior, HTTP proxying and stable one-card widths. These checks do not replace interoperability testing against a deployed backend.
 
 ## Project structure
 
@@ -361,7 +375,7 @@ brotherhood-web/
 |   |-- pages/
 |   |   |-- admin-logs-page.tsx
 |   |   |-- admin-users-page.tsx
-|   |   |-- home-page.tsx
+|   |   |-- cat-vs-zombies-page.tsx
 |   |   |-- login-page.tsx
 |   |   |-- settings-page.tsx
 |   |   `-- not-found-page.tsx
@@ -372,6 +386,7 @@ brotherhood-web/
 |   |-- types/
 |   |   |-- api/
 |   |   |-- auth/
+|   |   |-- cat-vs-zombies/
 |   |   |-- forms/
 |   |   |-- logs/
 |   |   |-- operation/
@@ -425,11 +440,13 @@ brotherhood-web/
 - **Explicit link updates:** unchanged links are omitted; removing an existing link sends null through the existing user endpoint.
 - **Full-ADMIN log access:** both role and scope gate the route and menu entry; backend authorization remains authoritative.
 - **Account-specific log caching:** conditional page responses are stored by account, date, page and level.
+- **Restricted town reads:** only CVZ accounts request the catalog, independently of administration mode.
+- **Stable card widths:** the desktop/tablet grid keeps two columns even with a single character or search result.
 
 ## Scope and verification notes
 
-- The implemented routes are the initial home, compatibility home, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Game catalogs are outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and battle-cat sockets are not introduced.
-- The system theme controls the shared shell, header and backgrounds. The initial collection placeholder retains its existing page-specific styles.
+- The implemented routes are the town catalog, root redirect, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion, portraits, interactions, advanced filters and the battle-cat catalog are outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and battle-cat sockets are not introduced.
+- The system theme controls the shared shell, header, backgrounds and catalog cards. The former collection placeholder and its stylesheet have been removed.
 - The build generates static assets. Production hosting and server deployment are separate responsibilities.
 
 ## Contributing
