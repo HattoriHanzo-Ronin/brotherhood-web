@@ -21,7 +21,9 @@ export default class ApiUtils {
     private static readonly REQUEST_TIMEOUT_MS = 10000;
     private static readonly RETRY_START_MS = 1000;
     private static readonly RETRY_LIMIT_MS = 15000;
+    private static readonly RENEWAL_MARGIN_MS = 5000;
     private static readonly SUBSCRIPTION_TIMEOUT_MS = 30000;
+    private static readonly MIN_RENEWAL_DELAY_MS = 250;
     private static readonly MAX_TIMER_DELAY_MS = 2_147_483_647;
 
     private readonly send: typeof fetch;
@@ -145,6 +147,19 @@ export default class ApiUtils {
         };
     }
 
+    /** Extends the channel after an HTTP request renews the access cookie */
+    syncSocketAuth(): void {
+        const { channel } = this;
+        const connection = channel?.connection;
+        if (
+            channel &&
+            connection?.subscribed &&
+            connection.revision !== channel.dependencies.getSessionVersion().revision
+        ) {
+            void this.extend(channel, connection);
+        }
+    }
+
     /** Opens the socket and waits for the server to acknowledge subscriptions */
     private async connect(channel: SocketChannel): Promise<void> {
         const response = await channel.dependencies.executeApiRequest(() => this.createSocketSession());
@@ -216,12 +231,68 @@ export default class ApiUtils {
                 this.dispatch({ entity, sync: true });
             }
 
+            void this.extend(channel, connection);
             return;
         }
 
         if (connection.subscribed && "entity" in event) {
             this.dispatch(event);
         }
+    }
+
+    /** Extends the socket session and schedules renewal against the latest auth revision */
+    private async extend(channel: SocketChannel, connection: SocketConnection): Promise<void> {
+        if (connection.extending || !this.isCurrent(channel, connection)) {
+            return;
+        }
+
+        connection.extending = true;
+        const { executeApiRequest, getSessionVersion } = channel.dependencies;
+        const { revision } = getSessionVersion();
+        const { id } = connection;
+        const response = await executeApiRequest(() => this.refreshSocketSession({ id }));
+        if (!this.isCurrent(channel, connection)) {
+            return;
+        }
+
+        connection.extending = false;
+        if (!response.success) {
+            this.retry(channel);
+            return;
+        }
+
+        connection.revision = revision;
+        if (revision !== getSessionVersion().revision) {
+            void this.extend(channel, connection);
+            return;
+        }
+
+        const remaining = Date.parse(response.data.expiresAt) - Date.now();
+        const margin = Math.min(ApiUtils.RENEWAL_MARGIN_MS, remaining / 3);
+        this.schedule(
+            channel,
+            Math.max(ApiUtils.MIN_RENEWAL_DELAY_MS, remaining - margin),
+            () => void this.renew(channel, connection)
+        );
+    }
+
+    /** Renews authentication when another operation has yet to refresh it */
+    private async renew(channel: SocketChannel, connection: SocketConnection): Promise<void> {
+        const { getSessionVersion, renewAuth } = channel.dependencies;
+        const version = getSessionVersion();
+        if (connection.revision === version.revision) {
+            const renewed = await renewAuth(version);
+            if (!this.isCurrent(channel, connection)) {
+                return;
+            }
+
+            if (!renewed.success) {
+                this.retry(channel);
+                return;
+            }
+        }
+
+        void this.extend(channel, connection);
     }
 
     private retry(channel: SocketChannel): void {
