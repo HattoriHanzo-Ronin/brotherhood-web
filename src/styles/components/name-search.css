@@ -1,0 +1,83 @@
+.name-search {
+    display: flex;
+    align-items: center;
+    margin-inline-start: auto;
+}
+
+.name-search .name-search-toggle[data-active="true"],
+.name-search:has(:popover-open) .name-search-toggle {
+    border-color: var(--accent-border);
+    background: var(--surface-hover);
+    color: var(--accent);
+}
+
+.name-search-icon {
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 0.8rem;
+    block-size: 0.8rem;
+    margin: -0.15rem 0.15rem 0 0;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+}
+
+.name-search-icon::after {
+    position: absolute;
+    inset: auto auto -0.25rem 82%;
+    inline-size: 0.42rem;
+    block-size: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    transform: rotate(45deg);
+    transform-origin: left center;
+    content: "";
+}
+
+.name-search-panel {
+    position: fixed;
+    inset: var(--header-height, 4.5rem) var(--navigation-gutter, 1rem) auto auto;
+    box-sizing: border-box;
+    inline-size: min(22rem, calc(100vw - 2rem));
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 0.5rem 1.5rem var(--panel-shadow);
+}
+
+.name-search-field {
+    position: relative;
+}
+
+.name-search-panel .name-search-field input {
+    padding-inline-end: 2.75rem;
+}
+
+.name-search-field input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+}
+
+.name-search-clear {
+    position: absolute;
+    inset-block: 0.125rem;
+    inset-inline-end: 0.125rem;
+    inline-size: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+.name-search-clear:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+.name-search-clear:focus-visible {
+    outline-offset: -2px;
+}

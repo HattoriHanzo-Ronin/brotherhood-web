@@ -1,10 +1,11 @@
-import { Navigate, Outlet } from "react-router";
+import { Navigate, Outlet, useOutletContext } from "react-router";
 import NAVIGATION_ROUTES from "../config/navigation/navigation-routes";
 import type { ProtectedRouteProps } from "../types/auth/protected-route";
 import { useOperationContext } from "./operation-provider";
 
 export default function ProtectedRoute(props: ProtectedRouteProps) {
     const { role, scope } = props;
+    const searchTarget = useOutletContext<HTMLDivElement | null>();
     const { LOGIN, CAT_VS_ZOMBIES } = NAVIGATION_ROUTES;
     const { user, isRestoringSession } = useOperationContext();
     if (isRestoringSession) {
@@ -19,5 +20,5 @@ export default function ProtectedRoute(props: ProtectedRouteProps) {
         return <Navigate to={CAT_VS_ZOMBIES.path} replace />;
     }
 
-    return <Outlet />;
+    return <Outlet context={searchTarget} />;
 }

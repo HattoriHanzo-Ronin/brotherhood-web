@@ -58,6 +58,11 @@
 .app-menu-toggle:hover {
     background: var(--surface-hover);
 }
+.app-search-target {
+    display: flex;
+    align-items: center;
+    margin-inline-start: auto;
+}
 .app-menu-toggle:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 4px;
