@@ -28,6 +28,60 @@
     color: inherit;
     font: inherit;
 }
+.password-input {
+    position: relative;
+}
+.form-field .password-input input {
+    padding-inline-end: 3rem;
+}
+.password-visibility {
+    position: absolute;
+    inset-block: 0.125rem;
+    inset-inline-end: 0.125rem;
+    display: grid;
+    inline-size: 2.5rem;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.password-visibility:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+}
+.password-visibility:focus-visible {
+    outline-offset: -2px;
+}
+.password-visibility-icon {
+    display: grid;
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    inline-size: 0.9rem;
+    block-size: 0.9rem;
+    place-items: center;
+    border: 2px solid currentColor;
+    border-radius: 65% 0;
+    transform: rotate(45deg);
+}
+.password-visibility-icon::before {
+    inline-size: 0.3rem;
+    block-size: 0.3rem;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+}
+.password-visibility[data-visible="true"]::after {
+    grid-area: 1 / 1;
+    inline-size: 1.35rem;
+    block-size: 2px;
+    background: currentColor;
+    box-shadow: 0 2px var(--page-background);
+    content: "";
+    transform: rotate(-45deg);
+}
 .form-action,
 .form-action-secondary {
     min-height: 2.5rem;
