@@ -1,6 +1,7 @@
 import type { ApiErrorResponse, ApiResponse } from "../types/api/api-response";
-import type { LoginRequest, SessionResponse } from "../types/auth/session";
+import type { ChangePasswordRequest, LoginRequest, SessionResponse, SessionUser } from "../types/auth/session";
 import type { ApiRequest, ApiRequestOptions, EmptyApiRequest } from "../types/api/api-request";
+import type { UpdateUsernameRequest } from "../types/users/user-record";
 
 /**
  * Browser client for HTTP requests
@@ -43,6 +44,28 @@ export default class ApiUtils {
      */
     logout(): Promise<ApiResponse<void>> {
         return this.request({ path: "/auth", method: "DELETE", empty: true });
+    }
+
+    /**
+     * Updates the current account's username
+     *
+     * @param {string} params.id User identifier
+     * @param {string} params.username New username
+     * @returns {Promise<ApiResponse<Pick<SessionUser, "username">>>} Updated username
+     */
+    updateUsername(body: UpdateUsernameRequest): Promise<ApiResponse<Pick<SessionUser, "username">>> {
+        return this.request({ path: "/users", method: "PATCH", body });
+    }
+
+    /**
+     * Updates the current account's password
+     *
+     * @param {string} params.currentPassword Current password
+     * @param {string} params.newPassword New password
+     * @returns {Promise<ApiResponse<void>>} Password update result
+     */
+    updatePassword(body: ChangePasswordRequest): Promise<ApiResponse<void>> {
+        return this.request({ path: "/users/password", method: "PATCH", body, empty: true });
     }
 
     /** Normalizes HTTP and network results for JSON and empty responses */
