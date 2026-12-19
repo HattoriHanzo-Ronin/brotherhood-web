@@ -167,3 +167,7 @@
 - If something cannot be done, say so clearly and immediately
 - Maintain decisions already made in the project
 - Every excluded file or directory must remain excluded, whether or not it is listed in `.gitignore`; do not add, track, commit, remove, or reveal it
+
+## Application architecture
+
+- **Themed application shell:** System light/dark theme, shared navigation, responsive backgrounds and a WebP favicon.
