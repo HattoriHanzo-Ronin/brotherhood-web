@@ -1,12 +1,15 @@
 import type { LoginRequest, Role, SessionUser } from "../auth/session";
 
 export type UserRecord = Omit<SessionUser, "roles"> & {
+    readonly main_account_id?: string | null;
+    readonly secondary_account_id?: string | null;
     readonly active: boolean;
     readonly created_at?: string | null;
     readonly updated_at?: string | null;
     readonly roles?: Role[];
 };
 export type CreateUserRequest = LoginRequest & {
+    readonly main_account_id?: string | null;
     readonly active: boolean;
     readonly roles?: Role[];
     readonly scope?: Role[];
