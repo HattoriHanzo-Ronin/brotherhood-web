@@ -1,13 +1,17 @@
 import { useState } from "react";
-import { useOutletContext } from "react-router";
+import { Link, useOutletContext } from "react-router";
+import USER_ROLE from "../config/auth/user-role";
 import NAVIGATION_ROUTES from "../config/navigation/navigation-routes";
 import SOCKET_ENTITY from "../config/socket/socket-entity";
 import useApiList from "../hooks/use-api-list";
+import useFormSubmission from "../hooks/use-form-submission";
 import type { UserRecord } from "../types/users/user-record";
+import type { UserEdit, UsersManagementProps } from "../types/users/users-management";
 import type ApiUtils from "../utils/api-utils";
 import NameSearch from "../components/name-search";
 import ApiFeedback from "../components/api-feedback";
 import { useOperationContext } from "../components/operation-provider";
+import UserEditor from "../components/user-editor";
 import "../styles/pages/admin-users-page.css";
 
 function getUsers(api: ApiUtils) {
@@ -18,10 +22,58 @@ function getUsername({ username }: UserRecord): string {
     return username;
 }
 
-function UsersManagement() {
+function UsersManagement(props: UsersManagementProps) {
+    const { id: adminId, scope } = props.admin;
     const searchTarget = useOutletContext<HTMLDivElement | null>();
-    const { result } = useApiList(SOCKET_ENTITY.users, getUsers);
+    const { executeApiRequest, authManager } = useOperationContext();
+    const { error: deleteError, isSubmitting: isDeleting, submit } = useFormSubmission();
+    const { result, updateItems } = useApiList(SOCKET_ENTITY.users, getUsers);
+    const [editor, setEditor] = useState<UserEdit | null>(null);
+    const [notice, setNotice] = useState<string>("");
     const [users, setUsers] = useState<readonly UserRecord[]>([]);
+    const canAssignPermissions = scope?.includes(USER_ROLE.admin) ?? false;
+    const isBusy = isDeleting || !!editor;
+
+    function selectEditor(selection: UserEdit) {
+        setNotice("");
+        setEditor(selection);
+    }
+
+    function saveUser(user: UserRecord) {
+        const isEditing = editor?.kind === "edit";
+        updateItems((items) => {
+            const updated = items.filter(({ id }) => id !== user.id);
+            updated.push(user);
+            return updated.toSorted((left, right) => left.username.localeCompare(right.username));
+        });
+        setNotice(isEditing ? "Usuario actualizado." : "Usuario creado.");
+        setEditor(null);
+    }
+
+    async function deleteUser({ id, username }: UserRecord) {
+        const isOwnAccount = id === adminId;
+        const confirmation = isOwnAccount
+            ? `¿Eliminar tu cuenta ${username} definitivamente? Se cerrará tu sesión.`
+            : `¿Eliminar definitivamente el usuario ${username}?`;
+        if (!window.confirm(confirmation)) {
+            return;
+        }
+
+        setNotice("");
+        const response = await submit(async function remove() {
+            const removed = await executeApiRequest((api) => api.deleteUser({ id }));
+            if (removed.success && isOwnAccount) {
+                await authManager.closeDeletedAccount();
+            }
+
+            return removed;
+        });
+
+        if (response.success && !isOwnAccount) {
+            updateItems((items) => items.filter(({ id: itemId }) => itemId !== response.data.id));
+            setNotice(`Usuario ${username} eliminado.`);
+        }
+    }
 
     if (!result) {
         return (
@@ -36,9 +88,33 @@ function UsersManagement() {
         return <ApiFeedback error={result.error} />;
     }
 
+    const { path, label } = NAVIGATION_ROUTES.SETTINGS;
     return (
         <>
             <NameSearch items={result.data} getName={getUsername} onResultsChange={setUsers} target={searchTarget} />
+            <button
+                className="form-action form-action-add"
+                type="button"
+                aria-label="Crear usuario"
+                title="Crear usuario"
+                onClick={() => selectEditor({ kind: "create" })}
+                disabled={isBusy}
+            >
+                <span aria-hidden="true">+</span>
+            </button>
+            <p className="form-notice" role="status">
+                {notice}
+            </p>
+            <ApiFeedback error={deleteError} />
+            {editor && (
+                <UserEditor
+                    key={editor.kind === "edit" ? editor.user.id : "create"}
+                    user={editor.kind === "edit" ? editor.user : undefined}
+                    canAssignPermissions={canAssignPermissions}
+                    onSaved={saveUser}
+                    onCancel={() => setEditor(null)}
+                />
+            )}
             {users.length ? (
                 <ul className="admin-users-list" role="list">
                     {users.map(function renderUser(user) {
@@ -50,6 +126,30 @@ function UsersManagement() {
                                     <p>{active ? "Activa" : "Inactiva"}</p>
                                     {roles && <p>Roles: {roles.join(", ")}</p>}
                                     {userScope?.length ? <p>Ámbito: {userScope.join(", ")}</p> : null}
+                                </div>
+                                <div className="form-actions admin-user-actions">
+                                    {id === adminId ? (
+                                        <Link to={path}>{label}</Link>
+                                    ) : (
+                                        <button
+                                            className="form-action-secondary"
+                                            type="button"
+                                            onClick={() => selectEditor({ kind: "edit", user })}
+                                            disabled={isBusy}
+                                            aria-label={`Editar ${username}`}
+                                        >
+                                            Editar
+                                        </button>
+                                    )}
+                                    <button
+                                        className="form-action-secondary form-action-danger"
+                                        type="button"
+                                        onClick={() => void deleteUser(user)}
+                                        disabled={isBusy}
+                                        aria-label={`Eliminar ${username}`}
+                                    >
+                                        Eliminar
+                                    </button>
                                 </div>
                             </li>
                         );
@@ -76,7 +176,7 @@ export default function AdminUsersPage() {
     return (
         <section className="admin-users-page">
             <h1>{NAVIGATION_ROUTES.ADMIN_USERS.label}</h1>
-            <UsersManagement key={`${user.id}:${user.scope?.join(",") ?? ""}`} />
+            <UsersManagement admin={user} key={`${user.id}:${user.scope?.join(",") ?? ""}`} />
         </section>
     );
 }

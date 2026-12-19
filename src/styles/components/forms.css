@@ -97,6 +97,15 @@
 .form-action:hover {
     background: var(--action-hover);
 }
+.form-action-add {
+    display: inline-grid;
+    inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    place-items: center;
+    padding: 0;
+    font-size: 1.65rem;
+    line-height: 1;
+}
 .form-action-secondary {
     border-color: var(--control-border);
     background: transparent;
