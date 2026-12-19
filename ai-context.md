@@ -174,3 +174,4 @@
 - **API communication:** Typed same-origin HTTP transport, normalized API errors and shared form submission feedback.
 - **Authentication:** Cookie-based login, session restoration and renewal, logout, role/scope guards and account-scoped administration mode.
 - **Account settings:** Change the current username and password through the authenticated account settings screen.
+- **WebSocket notifications:** Same-origin WebSocket sessions with subscription acknowledgements, renewal, reconnection and users-only notifications; list loading starts immediately.

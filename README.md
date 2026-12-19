@@ -6,7 +6,7 @@
 [![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution and personal account settings.
+Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution, personal account settings and same-origin WebSocket notifications.
 
 ```mermaid
 flowchart LR
@@ -23,24 +23,26 @@ flowchart LR
 
 The repository provides a common foundation for the Brotherhood web interface. Routed pages share navigation, theme colors and layout, while components, configuration, types and styles are organized by responsibility.
 
-The current version establishes the themed shell, shared API/form infrastructure, authentication flow and personal account settings. The home page displays an initial collection empty state; it does not fetch collection data.
+The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings and shared WebSocket/list-refresh infrastructure. The home page displays an initial collection empty state; it does not fetch collection data.
 
 ## Features
 
-| Area             | Capabilities                                                                                                    |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- |
-| Theme            | Follow the system light/dark preference and react to preference changes while the page is open                  |
-| Appearance       | Separate light and dark WebP backgrounds, shared color variables and a Brotherhood favicon                      |
-| Navigation       | Sticky shared header, active home link and browser history through React Router                                 |
-| Routing          | Home, compatibility home, login, account settings and not-found routes                                          |
-| Layout           | Responsive spacing, system fonts and visible keyboard focus                                                     |
-| Tooling          | Strict TypeScript, ESLint, Prettier, Vite development server and production build                               |
-| HTTP transport   | Injected fetch client, typed JSON/empty responses, same-origin cookies, request timeout and normalized failures |
-| Form feedback    | Shared submission state, field error rendering, text value extraction and form styles                           |
-| Authentication   | Cookie-based login, session restoration, renewal and logout                                                     |
-| Access control   | Reusable role/scope guard and account-scoped administration mode                                                |
-| Password fields  | Accessible show/hide control shared by credential inputs                                                        |
-| Account settings | Update the current username and password with shared API feedback and session synchronization                   |
+| Area                | Capabilities                                                                                                    |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Theme               | Follow the system light/dark preference and react to preference changes while the page is open                  |
+| Appearance          | Separate light and dark WebP backgrounds, shared color variables and a Brotherhood favicon                      |
+| Navigation          | Sticky shared header, active home link and browser history through React Router                                 |
+| Routing             | Home, compatibility home, login, account settings and not-found routes                                          |
+| Layout              | Responsive spacing, system fonts and visible keyboard focus                                                     |
+| Tooling             | Strict TypeScript, ESLint, Prettier, Vite development server and production build                               |
+| HTTP transport      | Injected fetch client, typed JSON/empty responses, same-origin cookies, request timeout and normalized failures |
+| Form feedback       | Shared submission state, field error rendering, text value extraction and form styles                           |
+| Authentication      | Cookie-based login, session restoration, renewal and logout                                                     |
+| Access control      | Reusable role/scope guard and account-scoped administration mode                                                |
+| Password fields     | Accessible show/hide control shared by credential inputs                                                        |
+| Account settings    | Update the current username and password with shared API feedback and session synchronization                   |
+| Notifications       | ADMIN-only same-origin users channel with subscription acknowledgement, renewal and bounded reconnect           |
+| List infrastructure | Immediate HTTP loading, optional socket signals, Data-Version checks and mutation-safe refresh                  |
 
 The interface is in Spanish. The initial home retains the “Colección NFT” heading and its empty-state message.
 
@@ -54,6 +56,9 @@ flowchart TD
     Guest --> Login[Credential form]
     Login -->|Success| Home[Compatibility home]
     Session -->|Yes| Home
+    Session --> Role{ADMIN role?}
+    Role -->|Yes| Socket[Start users notification channel]
+    Logout --> Stop[Close current channel]
     Home --> Settings[Account menu]
     Settings --> Account[Personal account settings]
     Account --> Username[Update username and session metadata]
@@ -83,7 +88,9 @@ flowchart TD
     Theme --> Operations[OperationProvider]
     Operations --> App[App routes]
     Operations --> Auth[AuthUtils]
-    Operations --> API[ApiUtils]
+    Operations --> API[ApiUtils HTTP and WebSocket]
+    Lists[useApiList] --> Operations
+    API --> Events[Same-origin users notifications]
     Auth --> API
     App --> Layout[NavigationLayout]
     Layout --> Navigation[NavigationMenu]
@@ -98,12 +105,13 @@ flowchart TD
 | `src/components`        | Provide navigation, providers, route guards, password inputs and API feedback |
 | `src/config/navigation` | Centralize route paths, labels and the router base path                       |
 | `src/pages`             | Render the home, login, account settings and not-found screens                |
-| `src/hooks`             | Manage shared form submission state                                           |
-| `src/utils`             | Implement HTTP transport, session management and form value helpers           |
+| `src/hooks`             | Manage shared form submission state and API list loading/refresh              |
+| `src/utils`             | Implement HTTP/WebSocket transport, session management and form helpers       |
 | `src/types/api`         | Define request, response and feedback contracts                               |
 | `src/types/auth`        | Define session, dependency and route-guard contracts                          |
 | `src/types/operation`   | Define shared authentication and API execution contracts                      |
 | `src/types/users`       | Define the account update contract and its shared user-record base types      |
+| `src/types/socket`      | Define socket sessions, subscriptions, messages and lifecycle dependencies    |
 | `src/types/theme`       | Define the theme mode and context contract                                    |
 | `src/styles`            | Organize static styles by layout, component and page                          |
 
@@ -138,13 +146,16 @@ Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_
 
 Authentication introduces the first domain methods. The underlying `request` method is now private:
 
-| Method   | Path              | Purpose                                                             |
-| -------- | ----------------- | ------------------------------------------------------------------- |
-| `POST`   | `/auth`           | Submit credentials and establish the cookie session                 |
-| `POST`   | `/auth/refresh`   | Restore or renew the cookie session                                 |
-| `DELETE` | `/auth`           | Revoke the session, expecting an empty successful response          |
-| `PATCH`  | `/users`          | Update the current account username using its ID                    |
-| `PATCH`  | `/users/password` | Change the current password, expecting an empty successful response |
+| Method   | Path                           | Purpose                                                             |
+| -------- | ------------------------------ | ------------------------------------------------------------------- |
+| `POST`   | `/auth`                        | Submit credentials and establish the cookie session                 |
+| `POST`   | `/auth/refresh`                | Restore or renew the cookie session                                 |
+| `DELETE` | `/auth`                        | Revoke the session, expecting an empty successful response          |
+| `PATCH`  | `/users`                       | Update the current account username using its ID                    |
+| `PATCH`  | `/users/password`              | Change the current password, expecting an empty successful response |
+| `POST`   | `/socket-sessions`             | Allocate a notification session                                     |
+| `POST`   | `/socket-sessions/:id/refresh` | Renew the subscribed socket session                                 |
+| `DELETE` | `/socket-sessions/:id`         | Release an unclaimed session                                        |
 
 ### Shared form feedback
 
@@ -177,6 +188,26 @@ The username form trims the submitted name and skips unchanged values. It sends 
 The password form sends `{ currentPassword, newPassword }` to `PATCH /users/password`. A successful empty response clears the password fields and shows a confirmation. Failed submissions retain the fields and display the API's error details.
 
 Account update permissions, including limited administration scopes, remain enforced by the API. These screens do not add administrative user-management actions.
+
+### WebSocket session lifecycle
+
+`ApiUtils` owns the notification channel alongside the HTTP client. It allocates a session through `/socket-sessions`, opens `/events/:id` on the application origin and selects ws or wss from the page protocol. The client sends its requested entities after opening and waits for the server's subscription acknowledgement before treating notifications as subscribed.
+
+The supported entity is `users`. Acknowledgements emit synchronization signals to subscribers; later messages carry an entity and version. Subscribing to an already acknowledged channel immediately emits a synchronization signal. Consumers receive an unsubscribe function.
+
+Failed allocations/connections retry with delays starting at 1 second, doubling up to 15 seconds. The handshake timeout is bounded by 30 seconds and the allocated session expiry. Unclaimed sessions are released when the connection is abandoned or construction fails; acknowledged connections close through the WebSocket lifecycle.
+
+After acknowledgement, the client extends the socket session and schedules renewal ahead of expiry. It coordinates against authentication revisions, reuses a newer HTTP renewal where possible and extends again if a revision changes during extension. The provider synchronizes the channel when HTTP authentication renews.
+
+`OperationProvider` starts the channel only after session restoration for accounts with the ADMIN role, regardless of administration-mode selection. Guests and CVZ-only accounts do not allocate a channel. Cleanup follows account/role changes, logout and provider unmount. This infrastructure does not introduce a user-management screen yet.
+
+### Immediate list loading and refresh
+
+`useApiList` starts its first HTTP request independently of WebSocket readiness. An optional entity enables notification-driven refresh; a null entity keeps HTTP loading without subscribing, and a null request suppresses both fetching and subscription.
+
+The hook skips notifications whose version matches the last successful `Data-Version`. It serializes requests, queues a refresh when another request is in flight and ignores responses after cleanup. `updateItems` applies a local list transformation and requests revalidation; its mutation revision prevents an older in-flight response from replacing that local update.
+
+The hook is shared infrastructure at this stage. Existing home and account pages do not render API-backed user lists.
 
 ## Technical stack
 
@@ -215,7 +246,9 @@ Configure the Vite development and preview proxy target in `.env`:
 API_BROTHERHOOD_TARGET=http://127.0.0.1:3000
 ```
 
-Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth`, `/users` and their subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration, logout and account updates.
+Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth`, `/users`, `/socket-sessions` and their subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration, logout, account updates and socket sessions.
+
+They also proxy `/events/` with WebSocket support and `changeOrigin: true`.
 
 The setting belongs to the Vite server, not browser-side code or a runtime variable read by the static production build. Real `.env` files remain excluded from Git.
 
@@ -228,7 +261,7 @@ pnpm preview
 
 The build checks TypeScript and generates the static application in `dist/`. The preview command serves that build locally for inspection.
 
-For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth`, `/users` and their subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. The static build does not provide that proxy. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
+For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth`, `/users`, `/socket-sessions` and their subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. Forward `/events/:id` as a WebSocket connection with HTTP/1.1 and the `Upgrade` and `Connection` headers. HTTPS deployments require wss on the browser-facing connection. Apply the same upgrade support to any outer reverse proxy. The static build does not provide these production proxies. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
 
 ## Quality checks
 
@@ -244,7 +277,7 @@ To apply formatting:
 pnpm format
 ```
 
-This version has no automated test suite. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback.
+This version has no automated test suite. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh.
 
 ## Project structure
 
@@ -265,10 +298,12 @@ brotherhood-web/
 |   |   `-- theme-provider.tsx
 |   |-- config/
 |   |   |-- auth/
+|   |   |-- socket/
 |   |   `-- navigation/
 |   |       |-- navigation-routes.ts
 |   |       `-- router-base-path.ts
 |   |-- hooks/
+|   |   |-- use-api-list.ts
 |   |   `-- use-form-submission.ts
 |   |-- pages/
 |   |   |-- home-page.tsx
@@ -284,6 +319,7 @@ brotherhood-web/
 |   |   |-- auth/
 |   |   |-- forms/
 |   |   |-- operation/
+|   |   |-- socket/
 |   |   |-- theme/
 |   |   |   `-- theme-context.ts
 |   |   `-- users/
@@ -321,10 +357,13 @@ brotherhood-web/
 - **Account-scoped administration mode:** switching accounts does not carry an enabled administration mode to another account.
 - **Session-consistent account edits:** a successful username update immediately changes the active session metadata and survives a concurrent refresh for that account.
 - **Independent account forms:** username and password changes have separate submission/error state, with password fields reset only after a successful change.
+- **One channel owner:** ApiUtils owns WebSocket sessions and transport; OperationProvider binds that lifecycle to the authenticated ADMIN account.
+- **Independent list loading:** the initial HTTP request does not wait for a socket connection or subscription acknowledgement.
+- **Version-aware revalidation:** notifications and local mutations coordinate serialized list refreshes instead of introducing polling.
 
 ## Scope and verification notes
 
-- The implemented routes are the initial home, compatibility home, login, protected account settings and wildcard not-found page. User/log administration, linked accounts, WebSocket notifications and game catalogs are outside this version.
+- The implemented routes are the initial home, compatibility home, login, protected account settings and wildcard not-found page. User/log administration, linked accounts and game catalogs are outside this version. The users notification channel and list hook are present as infrastructure; character and battle-cat sockets are not introduced.
 - The system theme controls the shared shell, header and backgrounds. The initial collection placeholder retains its existing page-specific styles.
 - The build generates static assets. Production hosting and server deployment are separate responsibilities.
 
