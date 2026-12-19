@@ -97,6 +97,19 @@ export default class AuthUtils {
     }
 
     /**
+     * Updates the username in the active session
+     *
+     * @param {string} params.id User identifier
+     * @param {string} params.username Updated username
+     */
+    updateUsername({ id, username }: Pick<SessionUser, "id" | "username">): void {
+        if (this.user?.id === id) {
+            this.user = { ...this.user, username };
+            this.dependencies.onUserChange(this.user);
+        }
+    }
+
+    /**
      * Returns the current session version
      *
      * @returns {SessionVersion} Session generation and refresh revision
@@ -127,12 +140,15 @@ export default class AuthUtils {
         return result;
     }
 
-    /** Renews the current session */
+    /** Renews the session while preserving a username update made during the request */
     private async refresh(): Promise<ApiResponse<SessionResponse>> {
+        const previousUser = this.user;
         const result = await this.dependencies.api.refreshSession();
         if (result.success) {
             const { user } = result.data;
-            this.setUser(user);
+            const currentUser = this.user;
+            const usernameChanged = currentUser?.id === user.id && previousUser?.username !== currentUser.username;
+            this.setUser(usernameChanged ? { ...user, username: currentUser.username } : user);
             return result;
         }
 
