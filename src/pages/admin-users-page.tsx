@@ -110,6 +110,7 @@ function UsersManagement(props: UsersManagementProps) {
                 <UserEditor
                     key={editor.kind === "edit" ? editor.user.id : "create"}
                     user={editor.kind === "edit" ? editor.user : undefined}
+                    users={result.data}
                     canAssignPermissions={canAssignPermissions}
                     onSaved={saveUser}
                     onCancel={() => setEditor(null)}

@@ -10,7 +10,7 @@ import type { UserEditorProps } from "../types/users/user-editor";
 import { useOperationContext } from "./operation-provider";
 import PasswordInput from "./password-input";
 
-const USER_FIELDS = ["username", "password", "active", "roles", "scope"] as const;
+const USER_FIELDS = ["username", "password", "active", "roles", "scope", "main_account_id"] as const;
 const ROLES = Object.values(USER_ROLE);
 
 function toggleRole(roles: Role[], role: Role, selected: boolean): Role[] {
@@ -18,7 +18,7 @@ function toggleRole(roles: Role[], role: Role, selected: boolean): Role[] {
 }
 
 export default function UserEditor(props: UserEditorProps) {
-    const { user, canAssignPermissions, onSaved, onCancel } = props;
+    const { user, users, canAssignPermissions, onSaved, onCancel } = props;
     const { admin, cvz } = USER_ROLE;
     const { executeApiRequest } = useOperationContext();
     const [roles, setRoles] = useState<Role[]>(user?.roles ?? [cvz]);
@@ -26,6 +26,11 @@ export default function UserEditor(props: UserEditorProps) {
     const { error, submit, isSubmitting } = useFormSubmission();
     const hasAdminRole = roles.includes(admin);
     const hasProtectedScope = user?.scope?.includes(admin) ?? false;
+    const availableAccounts = users.filter(function isAvailableAccount({ id, secondary_account_id }) {
+        return id !== user?.id && (!secondary_account_id || secondary_account_id === user?.id);
+    });
+    const mainAccountId = user?.main_account_id;
+    const hasListedMainAccount = availableAccounts.some(({ id }) => id === mainAccountId);
 
     async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -33,6 +38,9 @@ export default function UserEditor(props: UserEditorProps) {
         const username = UiUtils.readFormValue(data, "username").trim();
         const password = UiUtils.readFormValue(data, "password");
         const active = data.has("active");
+        const selectedAccountId = UiUtils.readFormValue(data, "main_account_id");
+        const accountLink: Pick<CreateUserRequest, "main_account_id"> =
+            selectedAccountId === (user?.main_account_id ?? "") ? {} : { main_account_id: selectedAccountId || null };
         const access: Pick<CreateUserRequest, "roles" | "scope"> = canAssignPermissions
             ? { roles, scope: hasAdminRole ? scope : undefined }
             : {};
@@ -44,11 +52,12 @@ export default function UserEditor(props: UserEditorProps) {
                         username,
                         active,
                         ...access,
+                        ...accountLink,
                         password: password || undefined
                     });
                 }
 
-                return api.createUser({ username, password, active, ...access });
+                return api.createUser({ username, password, active, ...access, ...accountLink });
             });
         });
 
@@ -77,7 +86,26 @@ export default function UserEditor(props: UserEditorProps) {
                 <PasswordInput id="admin-password" name="password" autoComplete="new-password" required={!user} />
                 <ApiFeedback error={error} field="password" />
             </div>
-
+            <div className="form-field">
+                <label htmlFor="admin-main-account">Cuenta principal</label>
+                <select
+                    id="admin-main-account"
+                    name="main_account_id"
+                    defaultValue={mainAccountId ?? ""}
+                    disabled={isSubmitting}
+                >
+                    <option value="">Sin cuenta principal</option>
+                    {mainAccountId && !hasListedMainAccount && <option value={mainAccountId}>{mainAccountId}</option>}
+                    {availableAccounts.map(function renderAccount({ id, username }) {
+                        return (
+                            <option key={id} value={id}>
+                                {username}
+                            </option>
+                        );
+                    })}
+                </select>
+                <ApiFeedback error={error} field="main_account_id" />
+            </div>
             <label className="user-checkbox">
                 <input type="checkbox" name="active" defaultChecked={user?.active ?? true} />
                 Cuenta activa
