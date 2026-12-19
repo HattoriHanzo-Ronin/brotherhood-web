@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { SubmitEvent } from "react";
 import ApiFeedback from "../components/api-feedback";
+import PasswordInput from "../components/password-input";
 import { useOperationContext } from "../components/operation-provider";
 import NAVIGATION_ROUTES from "../config/navigation/navigation-routes";
 import useFormSubmission from "../hooks/use-form-submission";
@@ -9,6 +10,7 @@ import UiUtils from "../utils/ui-utils";
 import "../styles/pages/settings-page.css";
 
 const USERNAME_FIELDS = ["username"] as const;
+const PASSWORD_FIELDS = ["currentPassword", "newPassword"] as const;
 
 function UsernameForm(props: UsernameFormProps) {
     const { id, username } = props.user;
@@ -57,6 +59,63 @@ function UsernameForm(props: UsernameFormProps) {
     );
 }
 
+function PasswordForm() {
+    const { executeApiRequest } = useOperationContext();
+    const { error, isSubmitting, submit } = useFormSubmission();
+    const [notice, setNotice] = useState<string>("");
+
+    async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setNotice("");
+        const form = event.currentTarget;
+        const data = new FormData(form);
+        const password = {
+            currentPassword: UiUtils.readFormValue(data, "currentPassword"),
+            newPassword: UiUtils.readFormValue(data, "newPassword")
+        };
+        const result = await submit(() => executeApiRequest((api) => api.updatePassword(password)));
+        if (result.success) {
+            form.reset();
+            setNotice("Contraseña actualizada.");
+        }
+    }
+
+    return (
+        <form className="form-panel" method="post" onSubmit={(event) => void handleSubmit(event)}>
+            <h2>Contraseña</h2>
+            <div className="form-field">
+                <label htmlFor="account-current-password">Contraseña actual</label>
+                <PasswordInput
+                    id="account-current-password"
+                    visibilityLabel="contraseña actual"
+                    name="currentPassword"
+                    autoComplete="current-password"
+                    required
+                />
+                <ApiFeedback error={error} field="currentPassword" />
+            </div>
+            <div className="form-field">
+                <label htmlFor="account-new-password">Nueva contraseña</label>
+                <PasswordInput
+                    id="account-new-password"
+                    visibilityLabel="contraseña nueva"
+                    name="newPassword"
+                    autoComplete="new-password"
+                    required
+                />
+                <ApiFeedback error={error} field="newPassword" />
+            </div>
+            <ApiFeedback error={error} fields={PASSWORD_FIELDS} />
+            <p className="form-notice" role="status">
+                {notice}
+            </p>
+            <button className="form-action" type="submit" disabled={isSubmitting}>
+                Guardar contraseña
+            </button>
+        </form>
+    );
+}
+
 export default function SettingsPage() {
     const { user } = useOperationContext();
 
@@ -68,6 +127,7 @@ export default function SettingsPage() {
         <section className="settings-page">
             <h1>{NAVIGATION_ROUTES.SETTINGS.label}</h1>
             <UsernameForm key={user.id} user={user} />
+            <PasswordForm key={user.id} />
         </section>
     );
 }
