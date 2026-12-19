@@ -1,6 +1,7 @@
 import type { ApiErrorResponse, ApiResponse } from "../types/api/api-response";
 import type { ChangePasswordRequest, LoginRequest, SessionResponse, SessionUser } from "../types/auth/session";
 import type { ApiRequest, ApiRequestOptions, EmptyApiRequest } from "../types/api/api-request";
+import type { SocketSession } from "../types/socket/socket-session";
 import type { UpdateUsernameRequest } from "../types/users/user-record";
 
 /**
@@ -66,6 +67,28 @@ export default class ApiUtils {
      */
     updatePassword(body: ChangePasswordRequest): Promise<ApiResponse<void>> {
         return this.request({ path: "/users/password", method: "PATCH", body, empty: true });
+    }
+
+    /**
+     * Creates a session for a same-origin WebSocket connection
+     *
+     * @returns {Promise<ApiResponse<SocketSession>>} Session identifier and expiry
+     */
+    createSocketSession(): Promise<ApiResponse<SocketSession>> {
+        return this.request({ path: "/socket-sessions", method: "POST" });
+    }
+
+    /**
+     * Extends a subscribed WebSocket session
+     *
+     * @param {string} params.id WebSocket session identifier
+     * @returns {Promise<ApiResponse<SocketSession>>} Renewed session
+     */
+    refreshSocketSession({ id }: Pick<SocketSession, "id">): Promise<ApiResponse<SocketSession>> {
+        return this.request({
+            path: `/socket-sessions/${encodeURIComponent(id)}/refresh`,
+            method: "POST"
+        });
     }
 
     /** Normalizes HTTP and network results for JSON and empty responses */
