@@ -1,44 +1,24 @@
 .app-header {
-    --header-height: 4.5rem;
-    --navigation-gutter: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid #d5ded6;
+}
 
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    box-sizing: border-box;
-    height: var(--header-height);
-    padding-inline: var(--navigation-gutter);
-    border-bottom: 1px solid var(--border);
-    background: var(--header-background);
+.app-brand {
+    font-weight: 750;
 }
-.app-game-navigation {
-    display: flex;
-    flex: 1;
-    min-inline-size: 0;
-    align-self: stretch;
-}
-.app-game-navigation a {
-    display: flex;
-    align-items: center;
-    padding-inline: clamp(0.55rem, 2vw, 1.15rem);
-    border-block-end: 2px solid transparent;
-    color: var(--text);
-    font-size: 0.9rem;
-    font-weight: 700;
-    line-height: 1.2;
+
+.app-nav-link {
+    display: inline-block;
+    padding: 0.4rem 0.85rem;
+    border-radius: 0.45rem;
     text-decoration: none;
 }
-.app-game-navigation a:hover,
-.app-game-navigation a[aria-current="page"] {
-    background: var(--surface-hover);
-    color: var(--accent);
-}
-.app-game-navigation a[aria-current="page"] {
-    border-block-end-color: var(--accent-border);
-}
-.app-game-navigation a:focus-visible {
-    outline-offset: -3px;
+
+.app-nav-link:hover,
+.app-nav-link.active {
+    background: #e0ebe0;
 }
