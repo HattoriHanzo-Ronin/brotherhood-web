@@ -1,6 +1,6 @@
 :root {
-    color: #17231e;
-    background: #f5f7f3;
+    color-scheme: light dark;
+    background: light-dark(#eef3ec, #0b1216);
     font-family: system-ui, sans-serif;
     line-height: 1.5;
 }
@@ -9,23 +9,102 @@ body {
     margin: 0;
 }
 
-a {
-    color: #215441;
+.app-shell {
+    --page-gutter: max(clamp(1rem, 3.5vw, 3.5rem), calc((100% - 96rem) / 2));
+    --page-background: #f7faf4;
+    --header-background: #f3f8f0;
+    --surface: #f4f8ef;
+    --surface-hover: #e3efdb;
+    --surface-inset: #eaf1e5;
+    --border: #becdb7;
+    --control-border: #7a8c73;
+    --text: #19271d;
+    --text-muted: #465b49;
+    --accent: #2e6528;
+    --accent-border: #72a267;
+    --error-text: #8e2c32;
+    --warning-text: #79500e;
+    --gem-text: #674491;
+    --action-background: #365f29;
+    --action-hover: #2b5020;
+    --action-text: #f6fff1;
+    --panel-shadow: rgb(31 56 33 / 17%);
+    --backdrop-start: rgb(238 244 233 / 12%);
+    --backdrop-end: rgb(232 241 229 / 96%);
+    --app-background: url("/assets/light-background.webp");
+
+    position: relative;
+    isolation: isolate;
+    min-block-size: 100dvh;
+    color-scheme: light;
+    color: var(--text);
+    background-color: var(--page-background);
 }
 
-a:focus-visible {
-    outline: 2px solid #215441;
+.app-shell[data-theme="dark"] {
+    --page-background: #0a1115;
+    --header-background: #0b1418;
+    --surface: #141f23;
+    --surface-hover: #1c3028;
+    --surface-inset: #0e191d;
+    --border: #394e4b;
+    --control-border: #658078;
+    --text: #eff7ee;
+    --text-muted: #b6c8c0;
+    --accent: #b5f484;
+    --accent-border: #6ea348;
+    --error-text: #ffabae;
+    --warning-text: #f3cd73;
+    --gem-text: #d7b3ff;
+    --action-background: #244320;
+    --action-hover: #315a25;
+    --action-text: #efffe7;
+    --panel-shadow: rgb(0 0 0 / 46%);
+    --backdrop-start: rgb(7 15 18 / 15%);
+    --backdrop-end: rgb(7 14 17 / 96%);
+    --app-background: url("/assets/dark-background.webp");
+
+    color-scheme: dark;
+}
+
+.app-shell::before {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    background:
+        linear-gradient(180deg, var(--backdrop-start) 5%, var(--backdrop-end) 94%),
+        var(--app-background) center / cover no-repeat;
+    content: "";
+    pointer-events: none;
+}
+
+a {
+    color: var(--accent);
+}
+
+:is(a, button, input):focus-visible {
+    outline: 2px solid var(--accent);
     outline-offset: 4px;
 }
 
-.app-shell {
-    max-width: 76rem;
-    margin-inline: auto;
-    padding-inline: clamp(1.25rem, 5vw, 4rem);
+button:disabled {
+    cursor: default;
+    opacity: 0.65;
+}
+
+.app-content .visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    margin: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .app-content {
     padding-block: clamp(2.5rem, 8vw, 6rem);
+    padding-inline: var(--page-gutter);
 }
 
 .app-content h1 {
