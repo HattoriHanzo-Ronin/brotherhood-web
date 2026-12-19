@@ -4,9 +4,10 @@ import { useTheme } from "./components/theme-provider";
 import NAVIGATION_ROUTES from "./config/navigation/navigation-routes";
 import NotFoundPage from "./pages/not-found-page";
 import HomePage from "./pages/home-page";
+import LoginPage from "./pages/login-page";
 function NavigationLayout() {
     const { mode } = useTheme();
-    const { path } = NAVIGATION_ROUTES.HOME;
+    const { path } = NAVIGATION_ROUTES.CAT_VS_ZOMBIES;
     return (
         <div className="app-shell" data-theme={mode}>
             <NavigationMenu>
@@ -27,6 +28,8 @@ export default function App() {
         <Routes>
             <Route element={<NavigationLayout />}>
                 <Route path="/" element={<HomePage />} />
+                <Route path={NAVIGATION_ROUTES.CAT_VS_ZOMBIES.path} element={<HomePage />} />
+                <Route path={NAVIGATION_ROUTES.LOGIN.path} element={<LoginPage />} />
                 <Route path="*" element={<NotFoundPage />} />
             </Route>
         </Routes>
