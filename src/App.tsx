@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { NavLink, Outlet, Route, Routes, useMatch } from "react-router";
+import { Navigate, NavLink, Outlet, Route, Routes, useMatch } from "react-router";
 import NavigationMenu from "./components/navigation-menu";
 import { useTheme } from "./components/theme-provider";
 import NAVIGATION_ROUTES from "./config/navigation/navigation-routes";
 import NotFoundPage from "./pages/not-found-page";
-import HomePage from "./pages/home-page";
+import CatVsZombiesPage from "./pages/cat-vs-zombies-page";
 import LoginPage from "./pages/login-page";
 import ProtectedRoute from "./components/protected-route";
 import USER_ROLE from "./config/auth/user-role";
@@ -22,7 +22,7 @@ function NavigationLayout() {
             <NavigationMenu>
                 <nav className="app-game-navigation" aria-label="Navegación principal">
                     <NavLink to={path} end>
-                        Inicio
+                        Personajes del pueblo
                     </NavLink>
                     {isUsersPage && (
                         <NavLink to={usersPath} end>
@@ -43,8 +43,8 @@ export default function App() {
     return (
         <Routes>
             <Route element={<NavigationLayout />}>
-                <Route path="/" element={<HomePage />} />
-                <Route path={NAVIGATION_ROUTES.CAT_VS_ZOMBIES.path} element={<HomePage />} />
+                <Route index element={<Navigate to={NAVIGATION_ROUTES.CAT_VS_ZOMBIES.path} replace />} />
+                <Route path={NAVIGATION_ROUTES.CAT_VS_ZOMBIES.path} element={<CatVsZombiesPage />} />
                 <Route path={NAVIGATION_ROUTES.LOGIN.path} element={<LoginPage />} />
                 <Route element={<ProtectedRoute />}>
                     <Route path={NAVIGATION_ROUTES.SETTINGS.path} element={<SettingsPage />} />
