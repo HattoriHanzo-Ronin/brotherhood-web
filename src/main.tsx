@@ -2,18 +2,22 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import App from "./App";
+import ThemeProvider from "./components/theme-provider";
+import ROUTER_BASE_PATH from "./config/navigation/router-base-path";
 import "./styles/app/shell.css";
 
-const root = document.getElementById("root");
+const ROOT_ELEMENT = document.getElementById("root");
 
-if (!root) {
+if (!ROOT_ELEMENT) {
     throw new Error("Missing root element");
 }
 
-createRoot(root).render(
+createRoot(ROOT_ELEMENT).render(
     <StrictMode>
-        <BrowserRouter basename={import.meta.env.BASE_URL}>
-            <App />
+        <BrowserRouter basename={ROUTER_BASE_PATH}>
+            <ThemeProvider>
+                <App />
+            </ThemeProvider>
         </BrowserRouter>
     </StrictMode>
 );
