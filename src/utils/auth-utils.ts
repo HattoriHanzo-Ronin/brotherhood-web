@@ -96,6 +96,15 @@ export default class AuthUtils {
         return this.logoutRequest;
     }
 
+    /** Clears the session after the API deletes the signed-in account */
+    async closeDeletedAccount(): Promise<void> {
+        const { generation } = this;
+        const result = await this.logout();
+        if (!result.success && this.generation === generation) {
+            this.clearSession();
+        }
+    }
+
     /**
      * Updates the username in the active session
      *
