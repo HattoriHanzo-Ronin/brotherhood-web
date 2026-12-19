@@ -17,6 +17,7 @@ export default function SettingsMenu() {
     const {
         LOGIN,
         SETTINGS: { path: settingsPath, label: settingsLabel },
+        ADMIN_USERS: { path: usersPath, label: usersLabel },
         CAT_VS_ZOMBIES: { path: catalogPath }
     } = NAVIGATION_ROUTES;
 
@@ -68,6 +69,10 @@ export default function SettingsMenu() {
                 </NavLink>
                 {roles.includes(admin) && (
                     <>
+                        <NavLink className="app-nav-link" to={usersPath} onClick={closeMenu}>
+                            {usersLabel}
+                        </NavLink>
+
                         <button
                             className="app-nav-link"
                             type="button"

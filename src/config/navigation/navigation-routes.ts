@@ -2,6 +2,7 @@ const NAVIGATION_ROUTES = Object.freeze({
     HOME: { path: "/", label: "Inicio" },
     CAT_VS_ZOMBIES: { path: "/cat-vs-zombies", label: "CatVsZombies" },
     LOGIN: { path: "/login", label: "Iniciar sesión" },
-    SETTINGS: { path: "/settings", label: "Mi cuenta" }
+    SETTINGS: { path: "/settings", label: "Mi cuenta" },
+    ADMIN_USERS: { path: "/admin/users", label: "Administrar usuarios" }
 } as const);
 export default NAVIGATION_ROUTES;
