@@ -1,5 +1,6 @@
 import type { ApiErrorResponse, ApiResponse } from "../types/api/api-response";
 import type { ChangePasswordRequest, LoginRequest, SessionResponse, SessionUser } from "../types/auth/session";
+import type { CharacterListItem } from "../types/cat-vs-zombies/character";
 import type { CachedLogPageRequest } from "../types/logs/cached-log-page-request";
 import type { LogPage } from "../types/logs/log-record";
 import type {
@@ -143,6 +144,15 @@ export default class ApiUtils {
      */
     updatePassword(body: ChangePasswordRequest): Promise<ApiResponse<void>> {
         return this.request({ path: "/users/password", method: "PATCH", body, empty: true });
+    }
+
+    /**
+     * Returns the town character catalog for CVZ accounts
+     *
+     * @returns {Promise<ApiResponse<CharacterListItem[]>>} Characters, gifts and the CVZ user's interaction dates
+     */
+    getCharacters(): Promise<ApiResponse<CharacterListItem[]>> {
+        return this.request({ path: "/town-characters" });
     }
 
     /**
