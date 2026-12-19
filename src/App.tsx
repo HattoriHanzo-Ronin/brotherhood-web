@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink, Outlet, Route, Routes } from "react-router";
 import NavigationMenu from "./components/navigation-menu";
 import { useTheme } from "./components/theme-provider";
@@ -10,6 +11,7 @@ import SettingsPage from "./pages/settings-page";
 function NavigationLayout() {
     const { mode } = useTheme();
     const { path } = NAVIGATION_ROUTES.CAT_VS_ZOMBIES;
+    const [searchTarget, setSearchTarget] = useState<HTMLDivElement | null>(null);
     return (
         <div className="app-shell" data-theme={mode}>
             <NavigationMenu>
@@ -18,9 +20,10 @@ function NavigationLayout() {
                         Inicio
                     </NavLink>
                 </nav>
+                <div className="app-search-target" ref={setSearchTarget} />
             </NavigationMenu>
             <main className="app-content">
-                <Outlet />
+                <Outlet context={searchTarget} />
             </main>
         </div>
     );
