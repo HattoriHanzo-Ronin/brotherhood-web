@@ -85,6 +85,7 @@ export default class ApiUtils {
      * @param {boolean} params.active Whether the account is active
      * @param {Role[]} [params.roles] Account roles
      * @param {Role[]} [params.scope] Administration scope
+     * @param {string | null} [params.main_account_id] Main account identifier
      * @returns {Promise<ApiResponse<UserRecord>>} Created user
      */
     createUser(body: CreateUserRequest): Promise<ApiResponse<UserRecord>> {
@@ -100,6 +101,7 @@ export default class ApiUtils {
      * @param {boolean} [params.active] Whether the account is active
      * @param {Role[]} [params.roles] Account roles
      * @param {Role[]} [params.scope] Administration scope
+     * @param {string | null} [params.main_account_id] Main account identifier or null to unlink
      * @returns {Promise<ApiResponse<UserRecord>>} Updated user
      */
     updateUser(body: UpdateUserRequest): Promise<ApiResponse<UserRecord>> {
