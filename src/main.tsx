@@ -5,7 +5,6 @@ import App from "./App";
 import ThemeProvider from "./components/theme-provider";
 import ROUTER_BASE_PATH from "./config/navigation/router-base-path";
 import "./styles/app/shell.css";
-import "./styles/components/forms.css";
 
 const ROOT_ELEMENT = document.getElementById("root");
 
