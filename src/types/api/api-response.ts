@@ -8,11 +8,12 @@ export type ApiErrorResponse = {
 
 export type ApiErrorDetail = { readonly field?: string; readonly message: string };
 
-/** Successful response with optional HTTP metadata for lists */
+/** Successful response with optional HTTP metadata for lists and conditional requests */
 export type ApiSuccess<T> = {
     readonly success: true;
     readonly data: T;
     readonly version?: string;
+    readonly etag?: string;
 };
 
 /** Result of a request with an HTTP or network failure normalized for the UI */

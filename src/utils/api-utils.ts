@@ -405,16 +405,21 @@ export default class ApiUtils {
 
     /** Normalizes HTTP and network results for JSON and empty responses */
     private request(params: EmptyApiRequest): Promise<ApiResponse<void>>;
-    private request<T>(params: ApiRequest): Promise<ApiResponse<T>>;
+    private request<T>(params: ApiRequest<T>): Promise<ApiResponse<T>>;
     private async request<T>({
         path,
         method = "GET",
         body,
-        empty = false
-    }: ApiRequestOptions): Promise<ApiResponse<T | void>> {
+        empty = false,
+        cached
+    }: ApiRequestOptions<T>): Promise<ApiResponse<T | void>> {
         const requestHeaders = new Headers();
         if (body) {
             requestHeaders.set("Content-Type", "application/json");
+        }
+
+        if (cached?.etag) {
+            requestHeaders.set("If-None-Match", cached.etag);
         }
 
         const timeout = ApiUtils.REQUEST_TIMEOUT_MS;
@@ -434,6 +439,10 @@ export default class ApiUtils {
 
         const { status, ok, headers } = response;
         const version = headers.get("Data-Version") ?? undefined;
+        const etag = headers.get("ETag") ?? undefined;
+        if (status === 304 && cached) {
+            return { ...cached, version: version ?? cached.version, etag: etag ?? cached.etag };
+        }
 
         if (!ok) {
             const error: ApiErrorResponse = await response.json().catch(function fallback(): ApiErrorResponse {
@@ -451,7 +460,8 @@ export default class ApiUtils {
             return {
                 success: true,
                 data,
-                ...(version !== undefined && { version })
+                ...(version !== undefined && { version }),
+                ...(etag !== undefined && { etag })
             };
         } catch {
             return {
