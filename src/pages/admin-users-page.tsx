@@ -89,6 +89,7 @@ function UsersManagement(props: UsersManagementProps) {
     }
 
     const { path, label } = NAVIGATION_ROUTES.SETTINGS;
+    const usernames = new Map(result.data.map(({ id, username }) => [id, username]));
     return (
         <>
             <NameSearch items={result.data} getName={getUsername} onResultsChange={setUsers} target={searchTarget} />
@@ -119,7 +120,15 @@ function UsersManagement(props: UsersManagementProps) {
             {users.length ? (
                 <ul className="admin-users-list" role="list">
                     {users.map(function renderUser(user) {
-                        const { id, username, active, roles, scope: userScope } = user;
+                        const {
+                            id,
+                            username,
+                            active,
+                            roles,
+                            scope: userScope,
+                            main_account_id,
+                            secondary_account_id
+                        } = user;
                         return (
                             <li key={id} className="admin-user">
                                 <div>
@@ -127,6 +136,18 @@ function UsersManagement(props: UsersManagementProps) {
                                     <p>{active ? "Activa" : "Inactiva"}</p>
                                     {roles && <p>Roles: {roles.join(", ")}</p>}
                                     {userScope?.length ? <p>Ámbito: {userScope.join(", ")}</p> : null}
+                                    {main_account_id && (
+                                        <p>
+                                            Cuenta principal:{" "}
+                                            {usernames.get(main_account_id) ?? "Fuera del ámbito disponible"}
+                                        </p>
+                                    )}
+                                    {secondary_account_id && (
+                                        <p>
+                                            Segunda cuenta:{" "}
+                                            {usernames.get(secondary_account_id) ?? "Fuera del ámbito disponible"}
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="form-actions admin-user-actions">
                                     {id === adminId ? (
