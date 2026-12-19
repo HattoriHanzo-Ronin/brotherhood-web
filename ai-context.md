@@ -171,3 +171,6 @@
 ## Application architecture
 
 - **Themed application shell:** System light/dark theme, shared navigation, responsive backgrounds and a WebP favicon.
+- **API communication:** Typed same-origin HTTP transport, normalized API errors and shared form submission feedback.
+
+- At the transport-only stage, `request` is protected so strict TypeScript does not reject a private member without consumers. It becomes private when authentication introduces the first domain methods. Vite loads the proxy destination when that first route is added.
