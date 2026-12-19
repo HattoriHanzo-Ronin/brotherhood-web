@@ -1,0 +1,118 @@
+.app-content:has(> .cat-vs-zombies-page) {
+    padding-block: clamp(1rem, 2.5vw, 2.5rem) 4rem;
+    padding-inline: clamp(1rem, 2vw, 2rem);
+}
+.character-catalog-status,
+.cat-vs-zombies-page > .api-feedback-error {
+    width: fit-content;
+    border-radius: 0.5rem;
+    background: var(--surface);
+    padding: 0.6rem 0.85rem;
+}
+.character-grid {
+    --character-grid-gap: clamp(1.05rem, 2.1vw, 2rem);
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--character-grid-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+@media (min-width: 37rem) {
+    .character-grid {
+        grid-template-columns: repeat(auto-fit, minmax(calc((100% - var(--character-grid-gap)) / 2), 1fr));
+    }
+}
+@media (min-width: 60rem) {
+    .app-content:has(> .cat-vs-zombies-page) {
+        padding-inline: 10%;
+    }
+}
+.character-card {
+    min-width: 0;
+    container-type: inline-size;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    border: 2px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    box-shadow: 0 0.55rem 1.3rem var(--panel-shadow);
+}
+.character-card-layout {
+    display: grid;
+    min-block-size: 100%;
+    grid-template-rows: auto 1fr;
+}
+.character-card-heading {
+    display: grid;
+    min-inline-size: 0;
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    gap: 0.65rem;
+    padding-block: 0.35rem 0.65rem;
+    background: var(--surface-inset);
+}
+@container (min-width: 32rem) {
+    .character-card-layout {
+        grid-template-columns: 12rem minmax(0, 1fr);
+        grid-template-rows: 1fr;
+    }
+}
+.character-card h2 {
+    margin: 0 0.65rem;
+    font-size: clamp(1.05rem, 3.8cqi, 1.3rem);
+    line-height: 1.2;
+    text-align: center;
+}
+.character-card-content {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 0.85rem;
+}
+.character-card h3 {
+    margin: 0;
+    font-size: 0.92rem;
+}
+.character-empty {
+    margin: 0;
+    color: var(--text-muted);
+}
+.character-gifts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7rem, calc((100% - 0.9rem) / 3))), 1fr));
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.character-gift {
+    display: grid;
+    align-content: start;
+    gap: 0.15rem;
+    padding: 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: 0.45rem;
+    background: var(--surface-inset);
+    font-size: 0.79rem;
+}
+.character-gift strong {
+    font-size: 0.85rem;
+}
+.character-gift-points {
+    color: var(--accent);
+}
+.character-gift-cost {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.55rem;
+    font-weight: 650;
+}
+.character-gift-gold {
+    color: var(--warning-text);
+}
+.character-gift-gems {
+    color: var(--gem-text);
+}
