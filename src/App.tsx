@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet, Route, Routes } from "react-router";
+import { NavLink, Outlet, Route, Routes, useMatch } from "react-router";
 import NavigationMenu from "./components/navigation-menu";
 import { useTheme } from "./components/theme-provider";
 import NAVIGATION_ROUTES from "./config/navigation/navigation-routes";
@@ -7,10 +7,14 @@ import NotFoundPage from "./pages/not-found-page";
 import HomePage from "./pages/home-page";
 import LoginPage from "./pages/login-page";
 import ProtectedRoute from "./components/protected-route";
+import USER_ROLE from "./config/auth/user-role";
 import SettingsPage from "./pages/settings-page";
+import AdminUsersPage from "./pages/admin-users-page";
 function NavigationLayout() {
     const { mode } = useTheme();
     const { path } = NAVIGATION_ROUTES.CAT_VS_ZOMBIES;
+    const { path: usersPath, label: usersLabel } = NAVIGATION_ROUTES.ADMIN_USERS;
+    const isUsersPage = useMatch(usersPath) !== null;
     const [searchTarget, setSearchTarget] = useState<HTMLDivElement | null>(null);
     return (
         <div className="app-shell" data-theme={mode}>
@@ -19,6 +23,11 @@ function NavigationLayout() {
                     <NavLink to={path} end>
                         Inicio
                     </NavLink>
+                    {isUsersPage && (
+                        <NavLink to={usersPath} end>
+                            {usersLabel}
+                        </NavLink>
+                    )}
                 </nav>
                 <div className="app-search-target" ref={setSearchTarget} />
             </NavigationMenu>
@@ -29,6 +38,7 @@ function NavigationLayout() {
     );
 }
 export default function App() {
+    const { admin } = USER_ROLE;
     return (
         <Routes>
             <Route element={<NavigationLayout />}>
@@ -37,6 +47,9 @@ export default function App() {
                 <Route path={NAVIGATION_ROUTES.LOGIN.path} element={<LoginPage />} />
                 <Route element={<ProtectedRoute />}>
                     <Route path={NAVIGATION_ROUTES.SETTINGS.path} element={<SettingsPage />} />
+                </Route>
+                <Route element={<ProtectedRoute role={admin} />}>
+                    <Route path={NAVIGATION_ROUTES.ADMIN_USERS.path} element={<AdminUsersPage />} />
                 </Route>
                 <Route path="*" element={<NotFoundPage />} />
             </Route>
