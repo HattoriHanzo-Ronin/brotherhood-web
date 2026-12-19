@@ -5,6 +5,8 @@ import NAVIGATION_ROUTES from "./config/navigation/navigation-routes";
 import NotFoundPage from "./pages/not-found-page";
 import HomePage from "./pages/home-page";
 import LoginPage from "./pages/login-page";
+import ProtectedRoute from "./components/protected-route";
+import SettingsPage from "./pages/settings-page";
 function NavigationLayout() {
     const { mode } = useTheme();
     const { path } = NAVIGATION_ROUTES.CAT_VS_ZOMBIES;
@@ -30,6 +32,9 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path={NAVIGATION_ROUTES.CAT_VS_ZOMBIES.path} element={<HomePage />} />
                 <Route path={NAVIGATION_ROUTES.LOGIN.path} element={<LoginPage />} />
+                <Route element={<ProtectedRoute />}>
+                    <Route path={NAVIGATION_ROUTES.SETTINGS.path} element={<SettingsPage />} />
+                </Route>
                 <Route path="*" element={<NotFoundPage />} />
             </Route>
         </Routes>
