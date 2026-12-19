@@ -1,0 +1,8 @@
+.settings-page {
+    max-width: 42rem;
+    margin-inline: auto;
+}
+
+.settings-page .form-panel + .form-panel {
+    margin-top: 1rem;
+}

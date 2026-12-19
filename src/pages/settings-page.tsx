@@ -1,0 +1,73 @@
+import { useState } from "react";
+import type { SubmitEvent } from "react";
+import ApiFeedback from "../components/api-feedback";
+import { useOperationContext } from "../components/operation-provider";
+import NAVIGATION_ROUTES from "../config/navigation/navigation-routes";
+import useFormSubmission from "../hooks/use-form-submission";
+import type { UsernameFormProps } from "../types/auth/settings";
+import UiUtils from "../utils/ui-utils";
+import "../styles/pages/settings-page.css";
+
+const USERNAME_FIELDS = ["username"] as const;
+
+function UsernameForm(props: UsernameFormProps) {
+    const { id, username } = props.user;
+    const { executeApiRequest, authManager } = useOperationContext();
+    const { error, isSubmitting, submit } = useFormSubmission();
+    const [notice, setNotice] = useState<string>("");
+
+    async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setNotice("");
+        const input = UiUtils.readFormValue(new FormData(event.currentTarget), "username").trim();
+        if (input === username) {
+            return;
+        }
+
+        const result = await submit(() => executeApiRequest((api) => api.updateUsername({ id, username: input })));
+        if (result.success) {
+            authManager.updateUsername({ id, username: result.data.username });
+            setNotice("Nombre de usuario actualizado.");
+        }
+    }
+
+    return (
+        <form className="form-panel" method="post" onSubmit={(event) => void handleSubmit(event)}>
+            <h2>Nombre de usuario</h2>
+            <div className="form-field">
+                <label htmlFor="account-username">Usuario</label>
+                <input
+                    id="account-username"
+                    name="username"
+                    defaultValue={username}
+                    key={username}
+                    autoComplete="username"
+                    required
+                />
+                <ApiFeedback error={error} field="username" />
+            </div>
+            <ApiFeedback error={error} fields={USERNAME_FIELDS} />
+            <p className="form-notice" role="status">
+                {notice}
+            </p>
+            <button className="form-action" type="submit" disabled={isSubmitting}>
+                Guardar nombre
+            </button>
+        </form>
+    );
+}
+
+export default function SettingsPage() {
+    const { user } = useOperationContext();
+
+    if (!user) {
+        return null;
+    }
+
+    return (
+        <section className="settings-page">
+            <h1>{NAVIGATION_ROUTES.SETTINGS.label}</h1>
+            <UsernameForm key={user.id} user={user} />
+        </section>
+    );
+}

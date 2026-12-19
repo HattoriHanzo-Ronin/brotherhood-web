@@ -16,6 +16,7 @@ export default function SettingsMenu() {
 
     const {
         LOGIN,
+        SETTINGS: { path: settingsPath, label: settingsLabel },
         CAT_VS_ZOMBIES: { path: catalogPath }
     } = NAVIGATION_ROUTES;
 
@@ -62,7 +63,9 @@ export default function SettingsMenu() {
             </button>
             <nav className="app-settings-panel" aria-label="Ajustes" id={settingsId} popover="auto" ref={menu}>
                 <p className="app-settings-username">{username}</p>
-
+                <NavLink className="app-nav-link" to={settingsPath} onClick={closeMenu}>
+                    {settingsLabel}
+                </NavLink>
                 {roles.includes(admin) && (
                     <>
                         <button
