@@ -6,7 +6,7 @@
 [![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution, personal account settings, same-origin WebSocket notifications and administrative user management with linked accounts.
+Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution, personal account settings, same-origin WebSocket notifications, administrative user management with linked accounts and protected log inspection.
 
 ```mermaid
 flowchart LR
@@ -16,6 +16,7 @@ flowchart LR
     App --> Login[Sign in]
     App --> Account[Personal account settings]
     App --> Users[Administrative users]
+    App --> Logs[Administrative logs]
     System[System color preference] --> Theme[ThemeProvider]
     Theme --> App
 ```
@@ -24,29 +25,30 @@ flowchart LR
 
 The repository provides a common foundation for the Brotherhood web interface. Routed pages share navigation, theme colors and layout, while components, configuration, types and styles are organized by responsibility.
 
-The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure and administrative user management with linked accounts. The home page displays an initial collection empty state; it does not fetch collection data.
+The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts and protected log inspection. The home page displays an initial collection empty state; it does not fetch collection data.
 
 ## Features
 
-| Area                | Capabilities                                                                                                    |
-| ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Theme               | Follow the system light/dark preference and react to preference changes while the page is open                  |
-| Appearance          | Separate light and dark WebP backgrounds, shared color variables and a Brotherhood favicon                      |
-| Navigation          | Sticky shared header, active home link and browser history through React Router                                 |
-| Routing             | Home, compatibility home, login, account settings, administrative users and not-found routes                    |
-| Layout              | Responsive spacing, system fonts and visible keyboard focus                                                     |
-| Tooling             | Strict TypeScript, ESLint, Prettier, Vite development server and production build                               |
-| HTTP transport      | Injected fetch client, typed JSON/empty responses, same-origin cookies, request timeout and normalized failures |
-| Form feedback       | Shared submission state, field error rendering, text value extraction and form styles                           |
-| Authentication      | Cookie-based login, session restoration, renewal and logout                                                     |
-| Access control      | Reusable role/scope guard and account-scoped administration mode                                                |
-| Password fields     | Accessible show/hide control shared by credential inputs                                                        |
-| Account settings    | Update the current username and password with shared API feedback and session synchronization                   |
-| Notifications       | ADMIN-only same-origin users channel with subscription acknowledgement, renewal and bounded reconnect           |
-| List infrastructure | Immediate HTTP loading, optional socket signals, Data-Version checks and mutation-safe refresh                  |
-| User administration | Scope-filtered listing, creation, editing, deletion and permission controls                                     |
-| Name search         | Reusable header search with case/accent-insensitive matching and a clear control                                |
-| Linked accounts     | Select an existing main account by name and display main/secondary account names                                |
+| Area                | Capabilities                                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Theme               | Follow the system light/dark preference and react to preference changes while the page is open                                     |
+| Appearance          | Separate light and dark WebP backgrounds, shared color variables and a Brotherhood favicon                                         |
+| Navigation          | Sticky shared header, active home link and browser history through React Router                                                    |
+| Routing             | Home, compatibility home, login, account settings, administrative users, logs and not-found routes                                 |
+| Layout              | Responsive spacing, system fonts and visible keyboard focus                                                                        |
+| Tooling             | Strict TypeScript, ESLint, Prettier, Vite development server and production build                                                  |
+| HTTP transport      | Injected fetch client, typed JSON/empty responses, same-origin cookies, request timeout, ETag revalidation and normalized failures |
+| Form feedback       | Shared submission state, field error rendering, text value extraction and form styles                                              |
+| Authentication      | Cookie-based login, session restoration, renewal and logout                                                                        |
+| Access control      | Reusable role/scope guard and account-scoped administration mode                                                                   |
+| Password fields     | Accessible show/hide control shared by credential inputs                                                                           |
+| Account settings    | Update the current username and password with shared API feedback and session synchronization                                      |
+| Notifications       | ADMIN-only same-origin users channel with subscription acknowledgement, renewal and bounded reconnect                              |
+| List infrastructure | Immediate HTTP loading, optional socket signals, Data-Version checks and mutation-safe refresh                                     |
+| User administration | Scope-filtered listing, creation, editing, deletion and permission controls                                                        |
+| Name search         | Reusable header search with case/accent-insensitive matching and a clear control                                                   |
+| Linked accounts     | Select an existing main account by name and display main/secondary account names                                                   |
+| Log inspection      | Full ADMIN access, UTC dates, severity filters, pagination, details and conditional refresh                                        |
 
 The interface is in Spanish. The initial home retains the “Colección NFT” heading and its empty-state message.
 
@@ -70,6 +72,8 @@ flowchart TD
     Settings -->|ADMIN role| Users[Manage users within API scope]
     Users --> Search[Search, create, edit or delete]
     Users --> Links[Link or unlink an existing main account]
+    Settings -->|ADMIN role and scope| Logs[Inspect logs by UTC date and level]
+    Logs --> Pages[Paginate and conditionally refresh]
     Settings --> Logout[Revoke session]
     Logout --> Guest
 ```
@@ -81,9 +85,10 @@ flowchart TD
 | `/login`          | Credential form; authenticated users return to the compatibility home |
 | `/settings`       | Authenticated account settings                                        |
 | `/admin/users`    | User administration, restricted to the ADMIN role                     |
+| `/admin/logs`     | Log inspection, requiring both the ADMIN role and ADMIN scope         |
 | Other paths       | Page not found with a return link                                     |
 
-`OperationProvider` attempts to restore the cookie session when the application starts. The home still displays the initial collection empty state. `ProtectedRoute` protects `/settings` and requires the ADMIN role for `/admin/users`, while the existing home routes remain public. Missing sessions redirect to `/login`; authenticated accounts without the required role return to the compatibility home.
+`OperationProvider` attempts to restore the cookie session when the application starts. The home still displays the initial collection empty state. `ProtectedRoute` protects `/settings` and requires the ADMIN role for `/admin/users`, and requires both the ADMIN role and ADMIN scope for `/admin/logs`. The existing home routes remain public. Missing sessions redirect to `/login`; authenticated accounts without the required role return to the compatibility home.
 
 ## Architecture
 
@@ -112,7 +117,7 @@ flowchart TD
 | `src/App.tsx`           | Define routes, apply the theme to the shell and compose the navigation layout                            |
 | `src/components`        | Provide navigation, providers, route guards, name search, user editing, password inputs and API feedback |
 | `src/config/navigation` | Centralize route paths, labels and the router base path                                                  |
-| `src/pages`             | Render the home, login, account settings, administrative users and not-found screens                     |
+| `src/pages`             | Render the home, login, account settings, administrative users, logs and not-found screens               |
 | `src/hooks`             | Manage shared form submission state and API list loading/refresh                                         |
 | `src/utils`             | Implement HTTP/WebSocket transport, session management and form helpers                                  |
 | `src/types/api`         | Define request, response and feedback contracts                                                          |
@@ -120,6 +125,7 @@ flowchart TD
 | `src/types/operation`   | Define shared authentication and API execution contracts                                                 |
 | `src/types/users`       | Define account updates, linked user records and user editor contracts                                    |
 | `src/types/search`      | Define generic search inputs and filtered-result callbacks                                               |
+| `src/types/logs`        | Define log records, pages, filters, cached requests and view state                                       |
 | `src/types/socket`      | Define socket sessions, subscriptions, messages and lifecycle dependencies                               |
 | `src/types/theme`       | Define the theme mode and context contract                                                               |
 | `src/styles`            | Organize static styles by layout, component and page                                                     |
@@ -149,25 +155,27 @@ flowchart LR
     Result --> Failure[Normalized error with available status and details]
 ```
 
-Requests use relative same-origin paths, `credentials: "same-origin"`, `cache: "no-store"` and a 10-second timeout. JSON bodies are serialized with the corresponding content type. JSON successes retain the optional `Data-Version` header for list consumers.
+Requests use relative same-origin paths, `credentials: "same-origin"`, `cache: "no-store"` and a 10-second timeout. JSON bodies are serialized with the corresponding content type. JSON successes retain optional `Data-Version` and `ETag` headers. A supplied cached success with an ETag adds `If-None-Match`. On HTTP 304, the transport reuses its cached data and keeps the previous version/ETag when the response omits those headers; new response metadata replaces them when present. A 304 without cached data follows the normal failure path.
 
 Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_ERROR`; unreadable successful JSON responses become `RESPONSE_READ_ERROR`. API-provided error codes, messages and field details are preserved, with the HTTP status attached.
 
 `ApiUtils` exposes typed domain methods through its private HTTP transport:
 
-| Method   | Path                           | Purpose                                                                                 |
-| -------- | ------------------------------ | --------------------------------------------------------------------------------------- |
-| `POST`   | `/auth`                        | Submit credentials and establish the cookie session                                     |
-| `POST`   | `/auth/refresh`                | Restore or renew the cookie session                                                     |
-| `DELETE` | `/auth`                        | Revoke the session, expecting an empty successful response                              |
-| `PATCH`  | `/users`                       | Update user fields, including a main-account ID, or the current username                |
-| `GET`    | `/users`                       | List users visible within the API-authorized scope                                      |
-| `POST`   | `/users`                       | Create a user with credentials, permitted access fields and an optional main-account ID |
-| `DELETE` | `/users/:id`                   | Delete a user using the encoded identifier in the path, without a body                  |
-| `PATCH`  | `/users/password`              | Change the current password, expecting an empty successful response                     |
-| `POST`   | `/socket-sessions`             | Allocate a notification session                                                         |
-| `POST`   | `/socket-sessions/:id/refresh` | Renew the subscribed socket session                                                     |
-| `DELETE` | `/socket-sessions/:id`         | Release an unclaimed session                                                            |
+| Method   | Path                                | Purpose                                                                                 |
+| -------- | ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `POST`   | `/auth`                             | Submit credentials and establish the cookie session                                     |
+| `POST`   | `/auth/refresh`                     | Restore or renew the cookie session                                                     |
+| `DELETE` | `/auth`                             | Revoke the session, expecting an empty successful response                              |
+| `PATCH`  | `/users`                            | Update user fields, including a main-account ID, or the current username                |
+| `GET`    | `/users`                            | List users visible within the API-authorized scope                                      |
+| `POST`   | `/users`                            | Create a user with credentials, permitted access fields and an optional main-account ID |
+| `DELETE` | `/users/:id`                        | Delete a user using the encoded identifier in the path, without a body                  |
+| `PATCH`  | `/users/password`                   | Change the current password, expecting an empty successful response                     |
+| `GET`    | `/logs`                             | List available log dates in UTC                                                         |
+| `GET`    | `/logs?date=...&page=...&level=...` | Read a log page with optional page/level and conditional ETag caching                   |
+| `POST`   | `/socket-sessions`                  | Allocate a notification session                                                         |
+| `POST`   | `/socket-sessions/:id/refresh`      | Renew the subscribed socket session                                                     |
+| `DELETE` | `/socket-sessions/:id`              | Release an unclaimed session                                                            |
 
 ### Shared form feedback
 
@@ -185,7 +193,7 @@ Logout waits for an in-flight refresh and can renew an expired access cookie bef
 
 ### Login, navigation and access control
 
-The login form uses shared API field feedback, submission state and a password input with accessible show/hide actions. Guests see a sign-in link; authenticated users see their username, a red logout action and, for ADMIN accounts, an administration-mode toggle. Authenticated users can open “Mi cuenta” from that menu; ADMIN accounts also see “Administrar usuarios”.
+The login form uses shared API field feedback, submission state and a password input with accessible show/hide actions. Guests see a sign-in link; authenticated users see their username, a red logout action and, for ADMIN accounts, an administration-mode toggle. Authenticated users can open “Mi cuenta” from that menu; ADMIN accounts also see “Administrar usuarios”; the “Logs” link additionally requires ADMIN in their scope.
 
 Administration mode is keyed to the signed-in account. Enabling it navigates to the compatibility home. It does not grant API permissions. Access to user administration depends on the ADMIN role, independently of that toggle.
 
@@ -237,6 +245,16 @@ Creating or changing a link sends its ID; an unchanged selection omits the field
 
 User cards resolve `main_account_id` and `secondary_account_id` to usernames using the complete available list, including accounts hidden by search. An unavailable related account appears as “Fuera del ámbito disponible”. The raw ID fallback is restricted to the editor's existing selection. Local saves and subsequent list refreshes reconcile the displayed relationships. This feature uses the existing user endpoints and does not add account switching.
 
+### Administrative log inspection
+
+`/admin/logs` requires both the ADMIN role and ADMIN scope, independently of administration-mode selection. The page lists UTC log dates from `GET /logs` and reads records for the selected date, page and optional severity (`debug`, `info`, `warn` or `error`). The API owns authorization and log filtering. The shared home link remains available.
+
+Each record shows its timestamp, level, message, service, source and event, with an optional HTTP path. Context and structured error data appear in expandable details. The page handles date/record loading, API failures, unavailable dates and empty filtered results.
+
+Changing the date or severity resets the page to one. Previous/next controls follow the API pagination metadata; a page beyond the new last page falls back to the last valid page. When refreshed dates no longer contain the current date, the first available date is selected with page one.
+
+The in-memory cache is keyed by account ID, date, page and level. Revisited pages and the “Actualizar” action can send their cached ETag; refresh reloads dates and revalidates the selected page. Response state is matched to the same key, and effect cleanup ignores stale requests. Logs use HTTP reads and manual refresh; the existing WebSocket entity remains `users`.
+
 ### Shared name search
 
 `NameSearch` owns its query, filters the supplied complete list and publishes the resulting items through a state callback. It performs trimmed substring matching after removing accents and normalizing case. The component renders its search button and popover into the navigation target, focuses the input when opened and offers an explicit clear button that restores all results and refocuses the input. Incoming list updates are filtered using the current query. Search resets when its page unmounts.
@@ -278,7 +296,7 @@ Configure the Vite development and preview proxy target in `.env`:
 API_BROTHERHOOD_TARGET=http://127.0.0.1:3000
 ```
 
-Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth`, `/users`, `/socket-sessions` and their subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration, logout, account updates, user administration and socket sessions.
+Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth`, `/users`, `/socket-sessions`, `/logs` and their subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration, logout, account updates, user administration, log inspection and socket sessions.
 
 They also proxy `/events/` with WebSocket support and `changeOrigin: true`.
 
@@ -293,7 +311,7 @@ pnpm preview
 
 The build checks TypeScript and generates the static application in `dist/`. The preview command serves that build locally for inspection.
 
-For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth`, `/users`, `/socket-sessions` and their subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. Forward `/events/:id` as a WebSocket connection with HTTP/1.1 and the `Upgrade` and `Connection` headers. HTTPS deployments require wss on the browser-facing connection. Apply the same upgrade support to any outer reverse proxy. The static build does not provide these production proxies. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
+For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth`, `/users`, `/socket-sessions`, `/logs` and their subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. Forward `/events/:id` as a WebSocket connection with HTTP/1.1 and the `Upgrade` and `Connection` headers. HTTPS deployments require wss on the browser-facing connection. Apply the same upgrade support to any outer reverse proxy. The static build does not provide these production proxies. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
 
 ## Quality checks
 
@@ -309,7 +327,7 @@ To apply formatting:
 pnpm format
 ```
 
-This version has no automated test suite. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh. Controlled browser fixtures verify administrative user creation, editing, confirmed deletion and self-deletion, ADMIN role/scope behavior, API feedback, shared search and clearing, socket-driven refresh with an active query, desktop columns and mobile layout. Focused API/session checks verify CRUD payloads, encoded deletion paths and cleanup without clearing a newer session. Linked-account checks cover creation, changes, unchanged-field omission, explicit unlinking, candidate exclusions, unavailable-account fallbacks, API errors and list refresh while searching. These checks do not replace interoperability testing against a deployed backend.
+This version has no automated test suite. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh. Controlled browser fixtures verify administrative user creation, editing, confirmed deletion and self-deletion, ADMIN role/scope behavior, API feedback, shared search and clearing, socket-driven refresh with an active query, desktop columns and mobile layout. Focused API/session checks verify CRUD payloads, encoded deletion paths and cleanup without clearing a newer session. Linked-account checks cover creation, changes, unchanged-field omission, explicit unlinking, candidate exclusions, unavailable-account fallbacks, API errors and list refresh while searching. Log checks cover conditional 304 responses and metadata preservation, full-ADMIN eligibility, filters, details, refresh, pagination boundaries, stale results and account-specific cache isolation. These checks do not replace interoperability testing against a deployed backend.
 
 ## Project structure
 
@@ -332,6 +350,7 @@ brotherhood-web/
 |   |   `-- user-editor.tsx
 |   |-- config/
 |   |   |-- auth/
+|   |   |-- logs/
 |   |   |-- socket/
 |   |   `-- navigation/
 |   |       |-- navigation-routes.ts
@@ -340,6 +359,7 @@ brotherhood-web/
 |   |   |-- use-api-list.ts
 |   |   `-- use-form-submission.ts
 |   |-- pages/
+|   |   |-- admin-logs-page.tsx
 |   |   |-- admin-users-page.tsx
 |   |   |-- home-page.tsx
 |   |   |-- login-page.tsx
@@ -353,6 +373,7 @@ brotherhood-web/
 |   |   |-- api/
 |   |   |-- auth/
 |   |   |-- forms/
+|   |   |-- logs/
 |   |   |-- operation/
 |   |   |-- search/
 |   |   |-- socket/
@@ -402,10 +423,12 @@ brotherhood-web/
 - **Generation-safe self-deletion:** deletion closes the affected session without clearing a newer login.
 - **Complete relationship source:** account options and displayed related names use the complete API list independently of search.
 - **Explicit link updates:** unchanged links are omitted; removing an existing link sends null through the existing user endpoint.
+- **Full-ADMIN log access:** both role and scope gate the route and menu entry; backend authorization remains authoritative.
+- **Account-specific log caching:** conditional page responses are stored by account, date, page and level.
 
 ## Scope and verification notes
 
-- The implemented routes are the initial home, compatibility home, login, protected account settings, administrative users and wildcard not-found page. Log administration and game catalogs are outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and battle-cat sockets are not introduced.
+- The implemented routes are the initial home, compatibility home, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Game catalogs are outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and battle-cat sockets are not introduced.
 - The system theme controls the shared shell, header and backgrounds. The initial collection placeholder retains its existing page-specific styles.
 - The build generates static assets. Production hosting and server deployment are separate responsibilities.
 
