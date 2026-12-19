@@ -21,7 +21,7 @@
 }
 @media (min-width: 37rem) {
     .character-grid {
-        grid-template-columns: repeat(auto-fit, minmax(calc((100% - var(--character-grid-gap)) / 2), 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 @media (min-width: 60rem) {
