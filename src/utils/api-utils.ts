@@ -1,4 +1,5 @@
 import type { ApiErrorResponse, ApiResponse } from "../types/api/api-response";
+import type { LoginRequest, SessionResponse } from "../types/auth/session";
 import type { ApiRequest, ApiRequestOptions, EmptyApiRequest } from "../types/api/api-request";
 
 /**
@@ -15,10 +16,39 @@ export default class ApiUtils {
         this.send = send;
     }
 
+    /**
+     * Starts a session
+     *
+     * @param {string} params.username Account username
+     * @param {string} params.password Account password
+     * @returns {Promise<ApiResponse<SessionResponse>>} Authenticated user
+     */
+    login(body: LoginRequest): Promise<ApiResponse<SessionResponse>> {
+        return this.request({ path: "/auth", method: "POST", body });
+    }
+
+    /**
+     * Renews the browser session
+     *
+     * @returns {Promise<ApiResponse<SessionResponse>>} Authenticated user
+     */
+    refreshSession(): Promise<ApiResponse<SessionResponse>> {
+        return this.request({ path: "/auth/refresh", method: "POST" });
+    }
+
+    /**
+     * Revokes the browser session
+     *
+     * @returns {Promise<ApiResponse<void>>} Logout result
+     */
+    logout(): Promise<ApiResponse<void>> {
+        return this.request({ path: "/auth", method: "DELETE", empty: true });
+    }
+
     /** Normalizes HTTP and network results for JSON and empty responses */
-    protected request(params: EmptyApiRequest): Promise<ApiResponse<void>>;
-    protected request<T>(params: ApiRequest): Promise<ApiResponse<T>>;
-    protected async request<T>({
+    private request(params: EmptyApiRequest): Promise<ApiResponse<void>>;
+    private request<T>(params: ApiRequest): Promise<ApiResponse<T>>;
+    private async request<T>({
         path,
         method = "GET",
         body,
