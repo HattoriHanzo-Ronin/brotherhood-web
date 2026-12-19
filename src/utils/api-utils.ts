@@ -1,5 +1,7 @@
 import type { ApiErrorResponse, ApiResponse } from "../types/api/api-response";
 import type { ChangePasswordRequest, LoginRequest, SessionResponse, SessionUser } from "../types/auth/session";
+import type { CachedLogPageRequest } from "../types/logs/cached-log-page-request";
+import type { LogPage } from "../types/logs/log-record";
 import type {
     SocketChannel,
     SocketConnection,
@@ -141,6 +143,37 @@ export default class ApiUtils {
      */
     updatePassword(body: ChangePasswordRequest): Promise<ApiResponse<void>> {
         return this.request({ path: "/users/password", method: "PATCH", body, empty: true });
+    }
+
+    /**
+     * Returns the available log dates in UTC
+     *
+     * @returns {Promise<ApiResponse<string[]>>} Dates with available logs
+     */
+    getLogDates(): Promise<ApiResponse<string[]>> {
+        return this.request({ path: "/logs" });
+    }
+
+    /**
+     * Returns a page of logs
+     *
+     * @param {string} params.date Log date in UTC
+     * @param {number} [params.page] Page number
+     * @param {LogLevel} [params.level] Severity filter
+     * @param {ApiSuccess<LogPage>} [params.cached] Cached response for conditional requests
+     * @returns {Promise<ApiResponse<LogPage>>} Log records and pagination
+     */
+    getLogPage({ date, page, level, cached }: CachedLogPageRequest): Promise<ApiResponse<LogPage>> {
+        const query = new URLSearchParams({ date });
+        if (page !== undefined) {
+            query.set("page", String(page));
+        }
+
+        if (level !== undefined) {
+            query.set("level", level);
+        }
+
+        return this.request({ path: `/logs?${query}`, cached });
     }
 
     /**
