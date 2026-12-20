@@ -11,7 +11,7 @@ import DEFAULT_CHARACTER_IMAGE from "../config/cat-vs-zombies/default-character-
 import USER_ROLE from "../config/auth/user-role";
 import useApiList from "../hooks/use-api-list";
 import useFormSubmission from "../hooks/use-form-submission";
-import type { CharacterListItem, CharacterSaveResult } from "../types/cat-vs-zombies/character";
+import type { CharacterListItem, CharacterSaveResult, InteractionResponse } from "../types/cat-vs-zombies/character";
 import type {
     CharacterAction,
     CharacterCardProps,
@@ -19,7 +19,8 @@ import type {
     CharacterDeleteFormProps,
     CharacterDeleteTarget,
     CharacterPortraitProps,
-    CharacterInteractionStatus
+    CharacterInteractionStatus,
+    InteractionDateField
 } from "../types/cat-vs-zombies/character-catalog";
 import type ApiUtils from "../utils/api-utils";
 import UiUtils from "../utils/ui-utils";
@@ -95,8 +96,28 @@ function CharacterCard(props: CharacterCardProps) {
         character: { id, name: characterName, gifts, interaction },
         imageVersion,
         interactionStatus,
+        onInteractionSaved,
         management
     } = props;
+    const { executeApiRequest } = useOperationContext();
+    const { error, isSubmitting, submit } = useFormSubmission();
+
+    const canRegisterTalk = !!onInteractionSaved && !interactionStatus?.talked;
+    const canRegisterGift = !!onInteractionSaved && !interactionStatus?.gifted;
+
+    async function registerInteraction(field: InteractionDateField) {
+        if (!onInteractionSaved) {
+            return;
+        }
+
+        const today = getUtcDate();
+        const update = field === "last_talk_date" ? { last_talk_date: today } : { last_gift_date: today };
+        const result = await submit(() => executeApiRequest((api) => api.updateInteraction({ id, ...update })));
+        if (result.success) {
+            onInteractionSaved(result.data);
+        }
+    }
+
     return (
         <li className="character-card" data-talked={interactionStatus?.talked} data-gifted={interactionStatus?.gifted}>
             <div className="character-card-layout">
@@ -144,26 +165,51 @@ function CharacterCard(props: CharacterCardProps) {
                     ) : (
                         <p className="character-empty">Sin regalos registrados.</p>
                     )}
-                    {management && (
+                    <ApiFeedback error={error} />
+                    {(canRegisterTalk || canRegisterGift || management) && (
                         <div className="form-actions character-card-actions">
-                            <button
-                                className="form-action-secondary"
-                                type="button"
-                                onClick={management.onEdit}
-                                disabled={management.disabled}
-                                aria-label={`Editar ${characterName}`}
-                            >
-                                Editar
-                            </button>
-                            <button
-                                className="form-action-secondary form-action-danger"
-                                type="button"
-                                onClick={management.onDelete}
-                                disabled={management.disabled}
-                                aria-label={`Eliminar ${characterName}`}
-                            >
-                                Eliminar
-                            </button>
+                            {canRegisterTalk && (
+                                <button
+                                    className="form-action-secondary character-talk-action"
+                                    type="button"
+                                    onClick={() => void registerInteraction("last_talk_date")}
+                                    disabled={isSubmitting}
+                                >
+                                    Registrar conversación
+                                </button>
+                            )}
+                            {canRegisterGift && (
+                                <button
+                                    className="form-action-secondary character-gift-action"
+                                    type="button"
+                                    onClick={() => void registerInteraction("last_gift_date")}
+                                    disabled={isSubmitting}
+                                >
+                                    Registrar regalo
+                                </button>
+                            )}
+                            {management && (
+                                <>
+                                    <button
+                                        className="form-action-secondary"
+                                        type="button"
+                                        onClick={management.onEdit}
+                                        disabled={management.disabled || isSubmitting}
+                                        aria-label={`Editar ${characterName}`}
+                                    >
+                                        Editar
+                                    </button>
+                                    <button
+                                        className="form-action-secondary form-action-danger"
+                                        type="button"
+                                        onClick={management.onDelete}
+                                        disabled={management.disabled || isSubmitting}
+                                        aria-label={`Eliminar ${characterName}`}
+                                    >
+                                        Eliminar
+                                    </button>
+                                </>
+                            )}
                         </div>
                     )}
                 </div>
@@ -294,6 +340,14 @@ function CharacterCatalog(props: CharacterCatalogProps) {
         }
     }
 
+    function saveInteraction({ character_id, ...interaction }: InteractionResponse) {
+        updateItems(function updateInteractions(items) {
+            return items.map(function updateCharacter(character) {
+                return character.id === character_id ? { ...character, interaction } : character;
+            });
+        });
+    }
+
     return (
         <>
             {canInteract && (
@@ -381,6 +435,7 @@ function CharacterCatalog(props: CharacterCatalogProps) {
                                     interactionStatus={
                                         canInteract ? getCharacterInteractionStatus(character, today) : undefined
                                     }
+                                    onInteractionSaved={canInteract && !canManage ? saveInteraction : undefined}
                                     management={
                                         canManage
                                             ? {

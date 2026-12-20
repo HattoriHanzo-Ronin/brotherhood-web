@@ -166,6 +166,12 @@
 .character-card-actions button {
     overflow-wrap: anywhere;
 }
+.character-talk-action {
+    --interaction-color: var(--accent);
+}
+.character-gift-action {
+    --interaction-color: var(--warning-text);
+}
 .character-card-actions :is(.character-talk-action, .character-gift-action) {
     border-color: var(--interaction-color);
     background: color-mix(in srgb, var(--interaction-color) 13%, var(--surface));
