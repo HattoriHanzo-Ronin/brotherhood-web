@@ -6,6 +6,7 @@ import type {
     CreateCharacterRequest,
     UpdateCharacterRequest
 } from "../types/cat-vs-zombies/character";
+import type { CreateGiftRequest, Gift, GiftsResponse, UpdateGiftRequest } from "../types/cat-vs-zombies/gift";
 import type { CachedLogPageRequest } from "../types/logs/cached-log-page-request";
 import type { LogPage } from "../types/logs/log-record";
 import type {
@@ -198,6 +199,46 @@ export default class ApiUtils {
             path: `/town-characters/${encodeURIComponent(id)}`,
             method: "DELETE"
         });
+    }
+
+    /**
+     * Returns the shared gift catalog
+     *
+     * @returns {Promise<ApiResponse<Gift[]>>} Gifts and their snapshot version available to ADMIN and CVZ accounts
+     */
+    async getGifts(): Promise<ApiResponse<Gift[]>> {
+        const result = await this.request<GiftsResponse>({ path: "/gifts" });
+        if (!result.success) {
+            return result;
+        }
+
+        const { version, data } = result.data;
+        return { ...result, data, version };
+    }
+
+    /**
+     * Creates a shared gift
+     *
+     * @param {string} params.name Gift name
+     * @param {number | null} [params.gems] Gem cost
+     * @param {number | null} [params.gold] Gold cost
+     * @returns {Promise<ApiResponse<Gift>>} Created gift
+     */
+    createGift(body: CreateGiftRequest): Promise<ApiResponse<Gift>> {
+        return this.request({ path: "/gifts", method: "POST", body });
+    }
+
+    /**
+     * Updates a shared gift
+     *
+     * @param {string} params.id Gift identifier
+     * @param {string} [params.name] Gift name
+     * @param {number | null} [params.gems] Gem cost or null to clear it
+     * @param {number | null} [params.gold] Gold cost or null to clear it
+     * @returns {Promise<ApiResponse<Gift>>} Updated gift
+     */
+    updateGift({ id, ...body }: UpdateGiftRequest): Promise<ApiResponse<Gift>> {
+        return this.request({ path: `/gifts/${encodeURIComponent(id)}`, method: "PATCH", body });
     }
 
     /**

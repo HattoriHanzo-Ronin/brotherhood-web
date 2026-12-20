@@ -8,7 +8,7 @@ export type ApiErrorResponse = {
 
 export type ApiErrorDetail = { readonly field?: string; readonly message: string };
 
-/** Successful response with optional HTTP metadata for lists and conditional requests */
+/** Successful response with optional version and conditional HTTP metadata */
 export type ApiSuccess<T> = {
     readonly success: true;
     readonly data: T;
