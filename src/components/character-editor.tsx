@@ -219,31 +219,35 @@ export default function CharacterEditor(props: CharacterEditorProps) {
                             </>
                         )}
                         <ApiFeedback error={error} field="gifts" exact />
-                        {rows.map(function renderGift(row, index) {
-                            const { key } = row;
-                            return (
-                                <GiftFields
-                                    key={key}
-                                    row={row}
-                                    gifts={gifts}
-                                    index={index}
-                                    error={error}
-                                    disabled={!editGifts || isBusy}
-                                    onSelect={(gift_id) => {
-                                        setRows(function selectGift(current) {
-                                            return current.map(function updateRow(candidate) {
-                                                return candidate.key === key ? { ...candidate, gift_id } : candidate;
+                        <div className="character-gift-rows">
+                            {rows.map(function renderGift(row, index) {
+                                const { key } = row;
+                                return (
+                                    <GiftFields
+                                        key={key}
+                                        row={row}
+                                        gifts={gifts}
+                                        index={index}
+                                        error={error}
+                                        disabled={!editGifts || isBusy}
+                                        onSelect={(gift_id) => {
+                                            setRows(function selectGift(current) {
+                                                return current.map(function updateRow(candidate) {
+                                                    return candidate.key === key
+                                                        ? { ...candidate, gift_id }
+                                                        : candidate;
+                                                });
                                             });
-                                        });
-                                    }}
-                                    onCreate={() => setGiftAction({ rowKey: key })}
-                                    onEdit={(gift) => setGiftAction({ rowKey: key, gift })}
-                                    onRemove={() => {
-                                        setRows((current) => current.filter(({ key: rowKey }) => rowKey !== key));
-                                    }}
-                                />
-                            );
-                        })}
+                                        }}
+                                        onCreate={() => setGiftAction({ rowKey: key })}
+                                        onEdit={(gift) => setGiftAction({ rowKey: key, gift })}
+                                        onRemove={() => {
+                                            setRows((current) => current.filter(({ key: rowKey }) => rowKey !== key));
+                                        }}
+                                    />
+                                );
+                            })}
+                        </div>
                         <button
                             className="form-action-secondary"
                             type="button"
