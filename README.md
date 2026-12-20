@@ -54,6 +54,7 @@ The current version establishes the themed shell, shared API/form infrastructure
 | Shared gifts        | Select existing gifts, create or edit shared definitions and assign character-specific points                                           |
 | Character images    | WebP portraits, local fallback, raw image uploads and retries after partial saves                                                       |
 | Daily interactions  | Record conversations and gifts separately, show their dates and reset completion at UTC midnight                                        |
+| Town filtering      | Combined name, daily interaction and available gift filters; gifts ordered by cost                                                      |
 
 The interface is in Spanish. The main navigation opens “Personajes del pueblo”.
 
@@ -317,6 +318,12 @@ Cards display “Última conversación” and “Último regalo”, using “Sin
 A local UTC-day hook schedules the next UTC midnight, re-arms when the day changes and clears its timer on unmount. At rollover the completion states are recalculated from the stored dates and the actions become available again, without polling or a character socket. Clicking an action reads the current UTC date rather than reusing a previous render's date. Validation of permitted dates and access remains in the API; no backdating or undo controls are introduced.
 
 Administration mode keeps the interaction dates visible but hides registration actions. Account-keyed catalog state and existing session guards isolate each user's interactions. Image loading, versioned shared gifts, search and character-management workflows remain unchanged.
+
+### Town filters and gift pages
+
+The floating filter menu combines today's conversation state, today's gift state and gift type with the shared name search. Available gift types come from the characters matching the name and interaction filters, before applying the gift selection. If that selection disappears from the available options, it resets to all gifts.
+
+Each character's gifts are sorted by gems ascending, then gold ascending, treating missing costs as zero. Sorting preserves the API arrays. Cards show up to four gifts per group in two columns. Left/right arrows are centered beside the gifts; filled and unfilled dots below indicate the current group and allow direct navigation. Controls appear only when another group exists, and the page falls back to the last available group when gifts are removed. Empty characters retain their explicit message. These display controls do not change the add/edit form's gift selections.
 
 ### Shared name search
 
