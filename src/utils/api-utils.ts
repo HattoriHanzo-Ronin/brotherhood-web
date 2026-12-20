@@ -1,6 +1,11 @@
 import type { ApiErrorResponse, ApiResponse } from "../types/api/api-response";
 import type { ChangePasswordRequest, LoginRequest, SessionResponse, SessionUser } from "../types/auth/session";
-import type { CharacterListItem } from "../types/cat-vs-zombies/character";
+import type {
+    Character,
+    CharacterListItem,
+    CreateCharacterRequest,
+    UpdateCharacterRequest
+} from "../types/cat-vs-zombies/character";
 import type { CachedLogPageRequest } from "../types/logs/cached-log-page-request";
 import type { LogPage } from "../types/logs/log-record";
 import type {
@@ -153,6 +158,46 @@ export default class ApiUtils {
      */
     getCharacters(): Promise<ApiResponse<CharacterListItem[]>> {
         return this.request({ path: "/town-characters" });
+    }
+
+    /**
+     * Creates a town character
+     *
+     * @param {string} params.name Character name
+     * @param {CharacterGiftInput[]} params.gifts Gift identifiers and character-specific friendship points
+     * @returns {Promise<ApiResponse<Character>>} Created character
+     */
+    createCharacter(body: CreateCharacterRequest): Promise<ApiResponse<Character>> {
+        return this.request({ path: "/town-characters", method: "POST", body });
+    }
+
+    /**
+     * Updates a town character
+     *
+     * @param {string} params.id Character identifier
+     * @param {string} [params.name] New character name, required when gifts are omitted
+     * @param {CharacterGiftInput[]} [params.gifts] Replacement gift identifiers and friendship points, required when the name is omitted
+     * @returns {Promise<ApiResponse<Character>>} Updated character
+     */
+    updateCharacter({ id, ...body }: UpdateCharacterRequest): Promise<ApiResponse<Character>> {
+        return this.request({
+            path: `/town-characters/${encodeURIComponent(id)}`,
+            method: "PATCH",
+            body
+        });
+    }
+
+    /**
+     * Deletes a town character and its associated data
+     *
+     * @param {string} params.id Character identifier
+     * @returns {Promise<ApiResponse<Pick<Character, "id">>>} Deleted character identifier
+     */
+    deleteCharacter({ id }: Pick<Character, "id">): Promise<ApiResponse<Pick<Character, "id">>> {
+        return this.request({
+            path: `/town-characters/${encodeURIComponent(id)}`,
+            method: "DELETE"
+        });
     }
 
     /**

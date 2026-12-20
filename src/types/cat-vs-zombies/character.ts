@@ -1,12 +1,20 @@
+import type { Gift } from "./gift";
+
 type CharacterIdentity = { readonly id: string; readonly name: string };
 
-export type Gift = CharacterIdentity & {
-    readonly friendship_points: number;
-    readonly gems: number | null;
-    readonly gold: number | null;
-};
-export type Character = CharacterIdentity & { readonly gifts: Gift[] };
+export type CharacterGift = Gift & { readonly friendship_points: number };
+export type Character = CharacterIdentity & { readonly gifts: CharacterGift[] };
 
 type CharacterInteraction = { readonly last_gift_date: string | null; readonly last_talk_date: string | null };
 
 export type CharacterListItem = Character & { readonly interaction: CharacterInteraction | null };
+export type CharacterGiftInput = { readonly gift_id: string; readonly friendship_points: number };
+export type CreateCharacterRequest = { readonly name: string; readonly gifts: CharacterGiftInput[] };
+export type UpdateCharacterRequest = Pick<Character, "id"> &
+    (
+        | { readonly name: string; readonly gifts?: CharacterGiftInput[] }
+        | { readonly name?: string; readonly gifts: CharacterGiftInput[] }
+    );
+
+/** Identifies the character data saved by the editor */
+export type CharacterSaveResult = { readonly character?: Character };
