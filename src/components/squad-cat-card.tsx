@@ -15,6 +15,7 @@ import type {
     SquadCatSkillProps
 } from "../types/squad-cats/squad-cat-presentation";
 import SquadCatIcon from "./squad-cat-icon";
+import UiUtils from "../utils/ui-utils";
 import SquadCatPortrait from "./squad-cat-portrait";
 
 const NUMBER_FORMAT = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
@@ -164,7 +165,8 @@ export default function SquadCatCard(props: SquadCatCardProps) {
         onEditSkin,
         onDeleteSkin
     } = props;
-    const { id, name, rarity, skills, skins } = cat;
+    const { id, rarity, skills, skins } = cat;
+    const name = UiUtils.formatEventName(cat);
     const { costs, label: rarityLabel } = SQUAD_CAT_RARITIES[rarity];
     const { squad, catStars, equippedSkins, equipment, toggleSquadCat, setCatStars, setCatSkin } = useAppContext();
     const isInSquad = squad.some(({ cat: { id: memberId } }) => memberId === id);

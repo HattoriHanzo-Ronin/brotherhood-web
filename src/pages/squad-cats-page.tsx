@@ -26,6 +26,7 @@ import type {
     SquadCatFiltersProps,
     SquadCatSkinAction
 } from "../types/squad-cats/squad-cat-presentation";
+import UiUtils from "../utils/ui-utils";
 import type ApiUtils from "../utils/api-utils";
 import "../styles/pages/squad-cats-page.css";
 
@@ -33,8 +34,8 @@ function getSquadCats(api: ApiUtils) {
     return api.getSquadCats();
 }
 
-function getCatName({ name }: SquadCat): string {
-    return name;
+function getCatName(cat: SquadCat): string {
+    return UiUtils.formatEventName(cat);
 }
 
 function SquadCatFilters(props: SquadCatFiltersProps) {

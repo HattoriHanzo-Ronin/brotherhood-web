@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type { SubmitEvent } from "react";
 import { useOutletContext } from "react-router";
 import ApiFeedback from "../components/api-feedback";
@@ -39,8 +39,8 @@ function getGifts(api: ApiUtils) {
     return api.getGifts();
 }
 
-function getCharacterName({ name }: CharacterListItem): string {
-    return name;
+function getCharacterName(character: CharacterListItem): string {
+    return UiUtils.formatEventName(character);
 }
 function getUtcDate(): string {
     return new Date().toISOString().slice(0, 10);
@@ -189,16 +189,12 @@ function CharacterPortrait(props: CharacterPortraitProps) {
     );
 }
 function CharacterCard(props: CharacterCardProps) {
-    const {
-        character: { id, name: characterName, gifts, interaction },
-        imageVersion,
-        interactionStatus,
-        onInteractionSaved,
-        management
-    } = props;
+    const { character, imageVersion, interactionStatus, onInteractionSaved, management } = props;
     const { executeApiRequest } = useOperationContext();
     const { error, isSubmitting, submit } = useFormSubmission();
 
+    const { id, gifts, interaction } = character;
+    const characterName = UiUtils.formatEventName(character);
     const canRegisterTalk = !!onInteractionSaved && !interactionStatus?.talked;
     const canRegisterGift = !!onInteractionSaved && !interactionStatus?.gifted;
 
@@ -333,6 +329,14 @@ function CharacterCatalog(props: CharacterCatalogProps) {
         null,
         canInteract ? getCharacters : null
     );
+    const availableCharacters = useMemo(
+        function filterAvailableEvents() {
+            return result?.success
+                ? result.data.filter(({ event }) => !event || (event.start_date <= today && today <= event.end_date))
+                : undefined;
+        },
+        [result, today]
+    );
     const [action, setAction] = useState<CharacterAction | null>(null);
     const [notice, setNotice] = useState<string>("");
     const [characters, setCharacters] = useState<readonly CharacterListItem[]>([]);
@@ -448,7 +452,7 @@ function CharacterCatalog(props: CharacterCatalogProps) {
         <>
             {canInteract && (
                 <NameSearch
-                    items={result?.success ? result.data : undefined}
+                    items={availableCharacters}
                     getName={getCharacterName}
                     onResultsChange={setCharacters}
                     target={searchTarget}

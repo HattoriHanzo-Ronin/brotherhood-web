@@ -56,7 +56,8 @@ export default function SquadCatSquadMenu(props: SquadCatSquadMenuProps) {
                     ) : (
                         <ul className="squad-cat-squad-list">
                             {squad.map(function renderMember({ cat, imageVersion }) {
-                                const { id: catId, name, rarity, skins } = cat;
+                                const { id: catId, rarity, skins } = cat;
+                                const name = UiUtils.formatEventName(cat);
                                 const selectedSkin = skins.find(({ id: skinId }) => skinId === equippedSkins[catId]);
                                 const stars = catStars[catId] ?? 0;
                                 return (
