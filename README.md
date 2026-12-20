@@ -6,7 +6,7 @@
 [![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution, personal account settings, same-origin WebSocket notifications, administrative user management with linked accounts, protected log inspection and the CVZ-only town character catalog.
+Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution, personal account settings, same-origin WebSocket notifications, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog and character administration with shared gifts.
 
 ```mermaid
 flowchart LR
@@ -25,7 +25,7 @@ flowchart LR
 
 The repository provides a common foundation for the Brotherhood web interface. Routed pages share navigation, theme colors and layout, while components, configuration, types and styles are organized by responsibility.
 
-The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts, protected log inspection and the CVZ-only town character catalog. The root route redirects to the town catalog; only accounts with the CVZ role can fetch and view its characters.
+The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog and character administration with shared gifts. The root route redirects to the town catalog; only accounts with the CVZ role can fetch and view its characters.
 
 ## Features
 
@@ -43,13 +43,15 @@ The current version establishes the themed shell, shared API/form infrastructure
 | Access control      | Reusable role/scope guard and account-scoped administration mode                                                                   |
 | Password fields     | Accessible show/hide control shared by credential inputs                                                                           |
 | Account settings    | Update the current username and password with shared API feedback and session synchronization                                      |
-| Notifications       | ADMIN-only same-origin users channel with subscription acknowledgement, renewal and bounded reconnect                              |
+| Notifications       | Same-origin users channel for ADMIN, plus shared-gift notifications for ADMIN and CVZ                                              |
 | List infrastructure | Immediate HTTP loading, optional socket signals, Data-Version checks and mutation-safe refresh                                     |
 | User administration | Scope-filtered listing, creation, editing, deletion and permission controls                                                        |
 | Name search         | Reusable header search with case/accent-insensitive matching and a clear control                                                   |
 | Linked accounts     | Select an existing main account by name and display main/secondary account names                                                   |
 | Log inspection      | Full ADMIN access, UTC dates, severity filters, pagination, details and conditional refresh                                        |
 | Town catalog        | CVZ-only character listing, gifts, friendship points, costs and shared name search                                                 |
+| Town administration | Create, edit and delete characters in administration mode with both ADMIN and CVZ roles                                            |
+| Shared gifts        | Select existing gifts, create or edit shared definitions and assign character-specific points                                      |
 
 The interface is in Spanish. The main navigation opens “Personajes del pueblo”.
 
@@ -65,6 +67,7 @@ flowchart TD
     Session -->|Yes| Home
     Home --> CVZ{CVZ role?}
     CVZ -->|Yes| Characters[Load characters and search names]
+    Characters -->|ADMIN and administration mode| Manage[Manage characters and shared gifts]
     CVZ -->|No| Denied[Show sign-in message without fetching characters]
     Session --> Role{ADMIN role?}
     Role -->|Yes| Socket[Start users notification channel]
@@ -129,7 +132,7 @@ flowchart TD
 | `src/types/operation`      | Define shared authentication and API execution contracts                                                 |
 | `src/types/users`          | Define account updates, linked user records and user editor contracts                                    |
 | `src/types/search`         | Define generic search inputs and filtered-result callbacks                                               |
-| `src/types/cat-vs-zombies` | Define characters, gifts, nullable interaction metadata and catalog props                                |
+| `src/types/cat-vs-zombies` | Define characters, shared gifts, relation inputs, editor props and nullable interaction metadata         |
 | `src/types/logs`           | Define log records, pages, filters, cached requests and view state                                       |
 | `src/types/socket`         | Define socket sessions, subscriptions, messages and lifecycle dependencies                               |
 | `src/types/theme`          | Define the theme mode and context contract                                                               |
@@ -176,6 +179,12 @@ Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_
 | `POST`   | `/users`                            | Create a user with credentials, permitted access fields and an optional main-account ID |
 | `DELETE` | `/users/:id`                        | Delete a user using the encoded identifier in the path, without a body                  |
 | `PATCH`  | `/users/password`                   | Change the current password, expecting an empty successful response                     |
+| `POST`   | `/town-characters`                  | Create a character with gift IDs and friendship points                                  |
+| `PATCH`  | `/town-characters/:id`              | Update the name or replace the complete gift selection                                  |
+| `DELETE` | `/town-characters/:id`              | Delete the character while retaining shared gift definitions                            |
+| `GET`    | `/gifts`                            | Read the shared gift catalog, requiring ADMIN and CVZ                                   |
+| `POST`   | `/gifts`                            | Create a shared gift name and optional costs                                            |
+| `PATCH`  | `/gifts/:id`                        | Partially update a shared gift name/costs                                               |
 | `GET`    | `/town-characters`                  | Read CVZ characters, gifts and nullable per-user interaction metadata                   |
 | `GET`    | `/logs`                             | List available log dates in UTC                                                         |
 | `GET`    | `/logs?date=...&page=...&level=...` | Read a log page with optional page/level and conditional ETag caching                   |
@@ -201,7 +210,7 @@ Logout waits for an in-flight refresh and can renew an expired access cookie bef
 
 The login form uses shared API field feedback, submission state and a password input with accessible show/hide actions. Guests see a sign-in link; authenticated users see their username, a red logout action and, for ADMIN accounts, an administration-mode toggle. Authenticated users can open “Mi cuenta” from that menu; ADMIN accounts also see “Administrar usuarios”; the “Logs” link additionally requires ADMIN in their scope.
 
-Administration mode is keyed to the signed-in account. Enabling it navigates to the town catalog route. At this stage the mode adds no character-management controls and does not permit listing characters without CVZ. It does not grant API permissions. Access to user administration depends on the ADMIN role, independently of that toggle.
+Administration mode is keyed to the signed-in account. Enabling it navigates to the town catalog route. Character-management controls additionally require the CVZ role. ADMIN without CVZ cannot list characters, load the shared gift catalog or manage those resources. Scopes do not substitute for either role. It does not grant API permissions. Access to user administration depends on the ADMIN role, independently of that toggle.
 
 `ProtectedRoute` waits for session restoration, redirects guests to `/login` and redirects users lacking a required role or scope to `/cat-vs-zombies`. The API remains responsible for authorization and request validation.
 
@@ -219,21 +228,21 @@ Account update permissions, including limited administration scopes, remain enfo
 
 `ApiUtils` owns the notification channel alongside the HTTP client. It allocates a session through `/socket-sessions`, opens `/events/:id` on the application origin and selects ws or wss from the page protocol. The client sends its requested entities after opening and waits for the server's subscription acknowledgement before treating notifications as subscribed.
 
-The supported entity is `users`. Acknowledgements emit synchronization signals to subscribers; later messages carry an entity and version. Subscribing to an already acknowledged channel immediately emits a synchronization signal. Consumers receive an unsubscribe function.
+ADMIN accounts subscribe to `users`; accounts with both ADMIN and CVZ subscribe to `users` and `gifts` in the same initial message. Gift notices carry `{ entity: "gifts", version }`. `GET /gifts` returns `{ version, data }` from one snapshot; the HTTP client maps that body version into the shared success metadata. Versions remain strings and are compared for equality without numeric conversion. Matching notices retain the cache; different versions trigger HTTP refresh. Reconnection acknowledgements resynchronize the mounted lists. No second subscription message or separate socket is used. Acknowledgements emit synchronization signals to subscribers; both users and gifts messages carry an entity and a string version. Subscribing to an already acknowledged channel immediately emits a synchronization signal. Consumers receive an unsubscribe function.
 
 Failed allocations/connections retry with delays starting at 1 second, doubling up to 15 seconds. The handshake timeout is bounded by 30 seconds and the allocated session expiry. Unclaimed sessions are released when the connection is abandoned or construction fails; acknowledged connections close through the WebSocket lifecycle.
 
 After acknowledgement, the client extends the socket session and schedules renewal ahead of expiry. It coordinates against authentication revisions, reuses a newer HTTP renewal where possible and extends again if a revision changes during extension. The provider synchronizes the channel when HTTP authentication renews.
 
-`OperationProvider` starts the channel only after session restoration for accounts with the ADMIN role, regardless of administration-mode selection. Guests and CVZ-only accounts do not allocate a channel. Cleanup follows account/role changes, logout and provider unmount. The administrative users screen consumes this channel to refresh its list.
+`OperationProvider` starts the channel only after session restoration for accounts with the ADMIN role, regardless of administration-mode selection. Guests and CVZ-only accounts do not allocate a channel. Cleanup follows account/role changes, logout and provider unmount; changes to CVZ eligibility recreate the initial subscription with the authorized entities. The administrative users screen consumes this channel to refresh its list.
 
 ### Immediate list loading and refresh
 
 `useApiList` starts its first HTTP request independently of WebSocket readiness. An optional entity enables notification-driven refresh; a null entity keeps HTTP loading without subscribing, and a null request suppresses both fetching and subscription.
 
-The hook skips notifications whose version matches the last successful `Data-Version`. It serializes requests, queues a refresh when another request is in flight and ignores responses after cleanup. `updateItems` applies a local list transformation and requests revalidation; its mutation revision prevents an older in-flight response from replacing that local update.
+The hook skips notifications whose version matches the last applied successful response, whether that version came from `Data-Version` or a versioned JSON body. It serializes requests, queues a refresh when another request is in flight and ignores responses after cleanup. `updateItems` applies a local list transformation, clears its snapshot version and requests revalidation; its mutation revision prevents an older in-flight response from replacing that local update.
 
-The administrative users screen uses this hook with the `users` entity. The town catalog passes a null entity, so its initial HTTP read does not subscribe to character notifications or wait for the socket. Personal account settings do not render an API-backed list.
+The administrative users screen uses this hook with the `users` entity. The town catalog passes a null entity, so its initial HTTP read does not subscribe to character notifications or wait for the socket. For ADMIN+CVZ accounts, shared-gift notifications trigger HTTP refreshes of its nested gift data. The town page owns one shared gift list with the gifts entity and passes its result to the editor. Applied gift-version changes invalidate the nested character data. Personal account settings do not render an API-backed list.
 
 ### Administrative user management
 
@@ -265,9 +274,23 @@ The in-memory cache is keyed by account ID, date, page and level. Revisited page
 
 `/cat-vs-zombies` is the main page and replaces the initial collection placeholder. The page waits for session restoration and enables `GET /town-characters` only when the user has the CVZ role. ADMIN without CVZ does not fetch the catalog, including when administration mode is enabled. Account-keyed catalog state resets on account changes.
 
-Each read-only card shows the character name and its gifts, including friendship points and non-null gem/gold costs. Characters without gifts have an explicit empty message. The response contract preserves nullable interaction dates for later functionality; this stage does not display interaction controls or portraits. Data and API errors are used directly without client schema validation or a bundled sample catalog.
+Each card shows the character name and its gifts, including friendship points and non-null gem/gold costs. Characters without gifts have an explicit empty message. The response contract preserves nullable interaction dates for later functionality; this stage does not display daily interaction controls or portraits. Administration mode exposes character editing/deletion only for accounts with both ADMIN and CVZ. Data and API errors are used directly without client schema validation or a bundled sample catalog.
 
 The page reuses the shared navigation search and displays loading, API failure, empty-list and no-match states. Cards use two columns from 37rem and one column on smaller screens. A single character or search result retains one of the two column widths instead of stretching across the row. The wider layout retains its side margins and gaps.
+
+### Character administration and shared gifts
+
+Character creation, editing and deletion require both ADMIN and CVZ plus the interface's administration mode. A plus button opens creation; cards provide edit/delete actions. If the character list fails, the existing UUID-based editing/deletion forms remain available to eligible administrators. Character deletion removes its associations and interactions while preserving shared gift definitions.
+
+For ADMIN+CVZ accounts, the town page loads `GET /gifts` and shares its versioned result with the character editor, which selects existing shared gifts by ID and assigns friendship points per character. Selecting or removing gifts updates the character's complete selection on save. An unchanged selection is omitted; an unchanged character does not trigger a write. Creation sends `gifts`, including an empty array when appropriate. API relation errors are displayed beside their indexed fields.
+
+Each selection row offers “Nuevo regalo” and “Editar regalo compartido”. These open a separate form beside the character form. The gift form edits only the shared name and optional gem/gold costs; it never sends friendship points. Empty cost inputs become null, while zero remains zero. Creation uses `POST /gifts`; editing uses a partial `PATCH /gifts/:id` and skips unchanged data. The result is selected immediately and both catalogs are revalidated. Editing a shared gift updates every visible occurrence while preserving each character's points.
+
+On wide screens, the shared gift form appears beside the character form with aligned tops and equal column widths. Narrow screens stack the forms. Gift selections inside the character form use up to two columns when its own available width permits it, and one column when space is limited. Resizing and opening the gift editor retain the current draft.
+
+Gift saves are independent of character saves: a gift already saved in the catalog remains there if character editing is cancelled or later fails. The interface explains that separation and retains failed form values and API errors for retry. Removing a selection does not delete the shared gift. Validation, duplicate checks and authorization remain in the API; character requests contain only `{ gift_id, friendship_points }` associations rather than nested gift definitions.
+
+Gift notices invalidate the shared catalog when their version differs from the last applied HTTP snapshot. Pending notices queue another read during an in-flight request. Successful local saves also refresh without waiting for a notice; optimistic data has no snapshot version until the next complete HTTP response. Reconnection acknowledgements force a gift refresh. Changed applied gift versions refresh the loaded characters. No character/relation socket is introduced. This screen uses the existing full-selection character update; standalone association actions, global gift deletion and image management are outside this change.
 
 ### Shared name search
 
@@ -310,7 +333,7 @@ Configure the Vite development and preview proxy target in `.env`:
 API_BROTHERHOOD_TARGET=http://127.0.0.1:3000
 ```
 
-Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters` and their subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration, logout, account updates, user administration, log inspection, town catalog reads and socket sessions.
+Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters`, `/gifts` and their subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration, logout, account updates, user administration, log inspection, town administration, shared gifts and socket sessions.
 
 They also proxy `/events/` with WebSocket support and `changeOrigin: true`.
 
@@ -325,7 +348,7 @@ pnpm preview
 
 The build checks TypeScript and generates the static application in `dist/`. The preview command serves that build locally for inspection.
 
-For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters` and their subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. Forward `/events/:id` as a WebSocket connection with HTTP/1.1 and the `Upgrade` and `Connection` headers. HTTPS deployments require wss on the browser-facing connection. Apply the same upgrade support to any outer reverse proxy. The static build does not provide these production proxies. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
+For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters`, `/gifts` and their subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. Forward `/events/:id` as a WebSocket connection with HTTP/1.1 and the `Upgrade` and `Connection` headers. HTTPS deployments require wss on the browser-facing connection. Apply the same upgrade support to any outer reverse proxy. The static build does not provide these production proxies. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
 
 ## Quality checks
 
@@ -343,6 +366,8 @@ pnpm format
 
 This version has no automated test suite. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh. Controlled browser fixtures verify administrative user creation, editing, confirmed deletion and self-deletion, ADMIN role/scope behavior, API feedback, shared search and clearing, socket-driven refresh with an active query, desktop columns and mobile layout. Focused API/session checks verify CRUD payloads, encoded deletion paths and cleanup without clearing a newer session. Linked-account checks cover creation, changes, unchanged-field omission, explicit unlinking, candidate exclusions, unavailable-account fallbacks, API errors and list refresh while searching. Log checks cover conditional 304 responses and metadata preservation, full-ADMIN eligibility, filters, details, refresh, pagination boundaries, stale results and account-specific cache isolation. Town checks cover CVZ access and request gating, restoration/loading, gift costs and empty/error states, shared search, root/navigation behavior, HTTP proxying and stable one-card widths. These checks do not replace interoperability testing against a deployed backend.
 
+Focused shared-gift checks verify the versioned JSON snapshot, string versions above JavaScript’s safe integer range, duplicate-version suppression, queued notices during reads, stale-response rejection after local mutations and forced refresh after reconnect. Browser fixtures cover independent gift saves, character-specific points, API error retention, dual-role permissions and responsive form/selection grids. The shared list-hook regression checks also pass.
+
 ## Project structure
 
 ```text
@@ -354,6 +379,8 @@ brotherhood-web/
 |-- src/
 |   |-- components/
 |   |   |-- api-feedback.tsx
+|   |   |-- character-editor.tsx
+|   |   |-- gift-editor.tsx
 |   |   |-- name-search.tsx
 |   |   |-- navigation-menu.tsx
 |   |   |-- operation-provider.tsx
@@ -440,12 +467,17 @@ brotherhood-web/
 - **Explicit link updates:** unchanged links are omitted; removing an existing link sends null through the existing user endpoint.
 - **Full-ADMIN log access:** both role and scope gate the route and menu entry; backend authorization remains authoritative.
 - **Account-specific log caching:** conditional page responses are stored by account, date, page and level.
-- **Restricted town reads:** only CVZ accounts request the catalog, independently of administration mode.
+- **Restricted town reads:** only CVZ accounts request the character catalog; management and gift reads additionally require ADMIN, with administration mode gating the controls.
 - **Stable card widths:** the desktop/tablet grid keeps two columns even with a single character or search result.
+
+- **Shared gift definitions:** names and costs are global; character relations contain only gift IDs and character-specific points.
+- **Independent mutations:** saving a shared gift does not submit or discard the character draft.
+
+- **Responsive editing:** character and shared-gift forms sit side by side when space permits, while gift selections adapt to the character form’s available width.
 
 ## Scope and verification notes
 
-- The implemented routes are the town catalog, root redirect, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion, portraits, interactions, advanced filters and the battle-cat catalog are outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and battle-cat sockets are not introduced.
+- The implemented routes are the town catalog, root redirect, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion and shared-gift creation/editing are included. Portraits, daily interactions, advanced filters, global gift deletion, standalone relation actions and the battle-cat catalog are outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and battle-cat sockets are not introduced.
 - The system theme controls the shared shell, header, backgrounds and catalog cards. The former collection placeholder and its stylesheet have been removed.
 - The build generates static assets. Production hosting and server deployment are separate responsibilities.
 
