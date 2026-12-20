@@ -18,7 +18,7 @@ import type {
     SocketStartOptions,
     SocketSubscription
 } from "../types/socket/socket-session";
-import type { ApiRequest, ApiRequestOptions, EmptyApiRequest } from "../types/api/api-request";
+import type { ApiRequest, ApiRequestOptions, BinaryApiRequest, EmptyApiRequest } from "../types/api/api-request";
 import type {
     CreateUserRequest,
     UpdateUsernameRequest,
@@ -33,6 +33,7 @@ import type {
  */
 export default class ApiUtils {
     private static readonly REQUEST_TIMEOUT_MS = 10000;
+    private static readonly IMAGE_TIMEOUT_MS = 60000;
     private static readonly RETRY_START_MS = 1000;
     private static readonly RETRY_LIMIT_MS = 15000;
     private static readonly RENEWAL_MARGIN_MS = 5000;
@@ -532,26 +533,33 @@ export default class ApiUtils {
         }
     }
 
-    /** Normalizes HTTP and network results for JSON and empty responses */
+    /** Normalizes HTTP and network results for JSON, binary, and empty responses */
     private request(params: EmptyApiRequest): Promise<ApiResponse<void>>;
+    private request(params: BinaryApiRequest): Promise<ApiResponse<Blob>>;
     private request<T>(params: ApiRequest<T>): Promise<ApiResponse<T>>;
     private async request<T>({
         path,
         method = "GET",
         body,
         empty = false,
-        cached
-    }: ApiRequestOptions<T>): Promise<ApiResponse<T | void>> {
+        binary = false,
+        cached,
+        file
+    }: ApiRequestOptions<T>): Promise<ApiResponse<T | Blob | void>> {
         const requestHeaders = new Headers();
         if (body) {
             requestHeaders.set("Content-Type", "application/json");
+        }
+
+        if (file) {
+            requestHeaders.set("Content-Type", file.type);
         }
 
         if (cached?.etag) {
             requestHeaders.set("If-None-Match", cached.etag);
         }
 
-        const timeout = ApiUtils.REQUEST_TIMEOUT_MS;
+        const timeout = binary || file ? ApiUtils.IMAGE_TIMEOUT_MS : ApiUtils.REQUEST_TIMEOUT_MS;
         let response: Response;
         try {
             response = await this.send(path, {
@@ -560,7 +568,7 @@ export default class ApiUtils {
                 cache: "no-store",
                 signal: AbortSignal.timeout(timeout),
                 headers: requestHeaders,
-                body: body && JSON.stringify(body)
+                body: file ?? (body && JSON.stringify(body))
             });
         } catch {
             return { success: false, error: { code: "NETWORK_ERROR", message: "No se pudo conectar con la API." } };
@@ -585,7 +593,7 @@ export default class ApiUtils {
         }
 
         try {
-            const data: T = await response.json();
+            const data: T | Blob = binary ? await response.blob() : await response.json();
             return {
                 success: true,
                 data,
