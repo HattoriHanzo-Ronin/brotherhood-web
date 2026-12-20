@@ -1,4 +1,15 @@
-import type { SquadCat, SquadCatIdRequest, SquadCatSkinIdRequest } from "../types/squad-cats/squad-cat";
+import type {
+    SquadCat,
+    SquadCatIdRequest,
+    SquadCatSkinIdRequest,
+    CreateSquadCatRequest,
+    UpdateSquadCatRequest,
+    SaveSquadCatImageRequest,
+    SquadCatSkin,
+    CreateSquadCatSkinRequest,
+    UpdateSquadCatSkinRequest,
+    SaveSquadCatSkinImageRequest
+} from "../types/squad-cats/squad-cat";
 import type { ApiErrorResponse, ApiResponse } from "../types/api/api-response";
 import type { ChangePasswordRequest, LoginRequest, SessionResponse, SessionUser } from "../types/auth/session";
 import type {
@@ -80,6 +91,110 @@ export default class ApiUtils {
      */
     getSquadCatSkinImage({ id }: SquadCatSkinIdRequest): Promise<ApiResponse<Blob>> {
         return this.request({ path: `/squad-cat-skins/${encodeURIComponent(id)}/image`, binary: true });
+    }
+
+    /**
+     * Creates a squad cat and its skills
+     *
+     * @param {string} params.name Name
+     * @param {SquadCatRarity} params.rarity Rarity
+     * @param {number} params.attack Attack
+     * @param {number} params.attack_speed Attack speed
+     * @param {number} params.critical_chance Critical chance
+     * @param {number} params.attack_range Attack range
+     * @param {SquadCatSkillInput[]} params.skills Skills
+     * @returns {Promise<ApiResponse<SquadCat>>} Saved record
+     */
+    createSquadCat(params: CreateSquadCatRequest): Promise<ApiResponse<SquadCat>> {
+        return this.request({ path: "/squad-cats", method: "POST", body: params });
+    }
+
+    /**
+     * Updates a squad cat and its complete skills
+     *
+     * @param {string} params.id Cat identifier
+     * @param {string} [params.name] Name
+     * @param {SquadCatRarity} [params.rarity] Rarity
+     * @param {number} [params.attack] Attack
+     * @param {number} [params.attack_speed] Attack speed
+     * @param {number} [params.critical_chance] Critical chance
+     * @param {number} [params.attack_range] Attack range
+     * @param {SquadCatSkillInput[]} [params.skills] Skills
+     * @returns {Promise<ApiResponse<SquadCat>>} Saved record
+     */
+    updateSquadCat({ id, ...body }: UpdateSquadCatRequest): Promise<ApiResponse<SquadCat>> {
+        return this.request({ path: `/squad-cats/${encodeURIComponent(id)}`, method: "PATCH", body });
+    }
+
+    /**
+     * Deletes a squad cat and its skills and skins
+     *
+     * @param {string} params.id Cat identifier
+     * @returns {Promise<ApiResponse<SquadCatIdRequest>>} Deleted identifier
+     */
+    deleteSquadCat({ id }: SquadCatIdRequest): Promise<ApiResponse<SquadCatIdRequest>> {
+        return this.request({ path: `/squad-cats/${encodeURIComponent(id)}`, method: "DELETE" });
+    }
+
+    /**
+     * Updates a squad cat image
+     *
+     * @param {string} params.id Cat identifier
+     * @param {File} params.file WebP image
+     * @returns {Promise<ApiResponse<void>>} Upload result
+     */
+    saveSquadCatImage({ id, file }: SaveSquadCatImageRequest): Promise<ApiResponse<void>> {
+        return this.request({ path: `/squad-cats/${encodeURIComponent(id)}/image`, method: "PUT", file, empty: true });
+    }
+
+    /**
+     * Creates a squad cat skin
+     *
+     * @param {string} params.cat_id Cat id
+     * @param {string} params.name Name
+     * @param {number} params.attack_percentage Attack percentage
+     * @returns {Promise<ApiResponse<SquadCatSkin>>} Saved record
+     */
+    createSquadCatSkin(params: CreateSquadCatSkinRequest): Promise<ApiResponse<SquadCatSkin>> {
+        return this.request({ path: "/squad-cat-skins", method: "POST", body: params });
+    }
+
+    /**
+     * Updates a squad cat skin
+     *
+     * @param {string} params.id Skin identifier
+     * @param {string} [params.name] Name
+     * @param {number} [params.attack_percentage] Attack percentage
+     * @returns {Promise<ApiResponse<SquadCatSkin>>} Saved record
+     */
+    updateSquadCatSkin({ id, ...body }: UpdateSquadCatSkinRequest): Promise<ApiResponse<SquadCatSkin>> {
+        return this.request({ path: `/squad-cat-skins/${encodeURIComponent(id)}`, method: "PATCH", body });
+    }
+
+    /**
+     * Deletes a squad cat skin
+     *
+     * @param {string} params.id Skin identifier
+     * @returns {Promise<ApiResponse<SquadCatSkinIdRequest>>} Deleted identifier
+     */
+    deleteSquadCatSkin({ id }: SquadCatSkinIdRequest): Promise<ApiResponse<SquadCatSkinIdRequest>> {
+        return this.request({ path: `/squad-cat-skins/${encodeURIComponent(id)}`, method: "DELETE" });
+    }
+
+    /**
+     * Updates a squad cat skin image
+     *
+     * @param {string} params.id Skin identifier
+     * @param {File} params.file WebP image
+     * @returns {Promise<ApiResponse<void>>} Upload result
+     */
+    saveSquadCatSkinImage({ id, file }: SaveSquadCatSkinImageRequest): Promise<ApiResponse<void>> {
+        return this.request({
+            path: `/squad-cat-skins/${encodeURIComponent(id)}/image`,
+            method: "PUT",
+            file,
+            empty: true
+        });
     }
 
     /**
