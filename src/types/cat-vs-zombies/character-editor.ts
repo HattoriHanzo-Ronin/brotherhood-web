@@ -1,9 +1,11 @@
+import type { GameEvent } from "../events/event";
 import type { ApiErrorResponse, ApiResponse } from "../api/api-response";
 import type { Character, CharacterSaveResult } from "./character";
 import type { Gift } from "./gift";
 
 export type CharacterEditorProps = {
     readonly isEditing: boolean;
+    readonly onEventSaved: (event: GameEvent) => void;
     readonly character?: Character;
     readonly giftCatalog: ApiResponse<Gift[]> | null;
     readonly onRefreshGifts: () => void;

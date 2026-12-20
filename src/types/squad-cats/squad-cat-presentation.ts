@@ -1,3 +1,4 @@
+import type { GameEvent } from "../events/event";
 import type SQUAD_CAT_ICONS from "../../config/squad-cats/squad-cat-icons";
 import type {
     SquadCat,
@@ -35,6 +36,7 @@ export type SquadCatFormValues = Omit<SquadCatStats, "rarity"> & { rarity: Squad
 export type SquadCatEditorProps = {
     readonly cat?: SquadCat;
     readonly isEditing: boolean;
+    readonly onEventSaved: (event: GameEvent) => void;
     readonly onSaved: (result: SquadCatSaveResult) => void;
     readonly onCancel: () => void;
     readonly onMissing: () => void;

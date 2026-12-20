@@ -1,3 +1,4 @@
+import type { GameEvent } from "../types/events/event";
 import { useEffect, useId, useMemo, useState } from "react";
 import type { SubmitEvent } from "react";
 import { useOutletContext } from "react-router";
@@ -358,6 +359,14 @@ function CharacterCatalog(props: CharacterCatalogProps) {
         }
     }, [giftVersion, refreshItems]);
 
+    function saveEvent(event: GameEvent) {
+        updateItems(function updateEventMetadata(items) {
+            return items.map(function updateResource(resource) {
+                return resource.event_id === event.id ? { ...resource, event } : resource;
+            });
+        });
+    }
+
     function saveGift(gift: Gift) {
         updateGifts(function updateCatalog(items) {
             const updated = [...items.filter(({ id }) => id !== gift.id), gift];
@@ -510,6 +519,7 @@ function CharacterCatalog(props: CharacterCatalogProps) {
                     key={action.kind === "edit" ? (action.character?.id ?? "edit") : "create"}
                     isEditing={action.kind === "edit"}
                     character={action.kind === "edit" ? action.character : undefined}
+                    onEventSaved={saveEvent}
                     giftCatalog={giftCatalog}
                     onRefreshGifts={refreshGifts}
                     onSaved={saveCharacter}

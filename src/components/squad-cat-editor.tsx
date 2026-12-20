@@ -21,6 +21,7 @@ import type {
     SquadCatSkillRow
 } from "../types/squad-cats/squad-cat-presentation";
 import UiUtils from "../utils/ui-utils";
+import EventField from "./event-field";
 import ApiFeedback from "./api-feedback";
 import { useOperationContext } from "./operation-provider";
 
@@ -152,7 +153,7 @@ function SkillFields(props: SquadCatSkillFieldsProps) {
 }
 
 export default function SquadCatEditor(props: SquadCatEditorProps) {
-    const { cat, isEditing, onSaved, onCancel, onMissing } = props;
+    const { cat, isEditing, onSaved, onCancel, onMissing, onEventSaved } = props;
     const { executeApiRequest } = useOperationContext();
     const { error, isSubmitting, submit } = useFormSubmission();
     const [rows, setRows] = useState<SquadCatSkillRow[]>(function createRows() {
@@ -180,7 +181,13 @@ export default function SquadCatEditor(props: SquadCatEditorProps) {
         const id = savedCat?.id ?? cat?.id ?? UiUtils.readFormValue(data, "id").trim();
         const values = readDetails(data);
         const { rarity, ...stats } = values;
+        const selectedEvent = UiUtils.readFormValue(data, "event_id");
+        const event_id = selectedEvent === "unchanged" ? undefined : selectedEvent || null;
         const details: Partial<CreateSquadCatRequest> = { ...stats };
+        if (event_id !== undefined && (!cat || event_id !== cat.event_id)) {
+            details.event_id = event_id;
+        }
+
         if (rarity !== "") {
             details.rarity = rarity;
         }
@@ -228,7 +235,7 @@ export default function SquadCatEditor(props: SquadCatEditorProps) {
                         return api.updateSquadCat(update);
                     }
 
-                    return api.createSquadCat({ ...values, rarity: rarity as SquadCatRarity, skills });
+                    return api.createSquadCat({ ...values, rarity: rarity as SquadCatRarity, skills, event_id });
                 });
                 if (!response.success) {
                     return response;
@@ -314,6 +321,7 @@ export default function SquadCatEditor(props: SquadCatEditorProps) {
                         );
                     })}
                 </div>
+                <EventField event={cat?.event} manual={manual} error={error} onEventSaved={onEventSaved} />
                 {manual && (
                     <label className="squad-cat-skills-toggle">
                         <input
@@ -375,6 +383,7 @@ export default function SquadCatEditor(props: SquadCatEditorProps) {
                     "file",
                     "name",
                     "rarity",
+                    "event_id",
                     ...SQUAD_CAT_STATS.map(({ field }) => field),
                     ...(editSkills ? ["skills"] : [])
                 ]}

@@ -1,3 +1,4 @@
+import type { GameEvent } from "../types/events/event";
 import { useEffect, useId, useState } from "react";
 import { useOutletContext } from "react-router";
 import SquadCatSquadMenu from "../components/squad-cat-squad-menu";
@@ -104,6 +105,14 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
             syncSquadCats(result.data);
         }
     }, [result, syncSquadCats]);
+
+    function saveEvent(event: GameEvent) {
+        updateItems(function updateEventMetadata(items) {
+            return items.map(function updateResource(resource) {
+                return resource.event_id === event.id ? { ...resource, event } : resource;
+            });
+        });
+    }
 
     function saveCat(saved: SquadCatSaveResult) {
         const { cat, imageId } = saved;
@@ -259,6 +268,7 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
                     isEditing={action.kind === "edit"}
                     key={action.cat?.id ?? action.kind}
                     onSaved={saveCat}
+                    onEventSaved={saveEvent}
                     onCancel={() => setAction(null)}
                     onMissing={handleMissing}
                 />

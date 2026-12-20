@@ -346,6 +346,7 @@
 }
 .squad-cat-form-grid {
     display: grid;
+    align-items: start;
     grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
     gap: 0.85rem;
 }
