@@ -76,6 +76,7 @@
 .character-grid {
     --character-grid-gap: clamp(1.05rem, 2.1vw, 2rem);
 
+    container: character-grid / inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--character-grid-gap);
@@ -96,9 +97,13 @@
 .character-card {
     --talk-border: var(--border);
     --gift-border: var(--border);
+    --character-card-width: calc(100cqi - 4px);
 
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0.7rem;
     min-width: 0;
-    container-type: inline-size;
     overflow: hidden;
     overflow-wrap: anywhere;
     border: 2px solid transparent;
@@ -114,10 +119,22 @@
 .character-card[data-gifted="true"] {
     --gift-border: var(--warning-text);
 }
+@media (min-width: 37rem) {
+    .character-card {
+        --character-card-width: calc((100cqi - var(--character-grid-gap)) / 2 - 4px);
+    }
+}
 .character-card-layout {
     display: grid;
     min-block-size: 100%;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: subgrid;
+    grid-row: 1 / -1;
+    row-gap: 0.7rem;
+}
+.character-card-overview {
+    display: grid;
+    grid-row: 1;
+    grid-template-rows: 1fr auto;
 }
 .character-card-heading {
     display: grid;
@@ -128,30 +145,54 @@
     padding-block: 0.35rem 0.65rem;
     background: var(--surface-inset);
 }
-@container (min-width: 32rem) {
+@container character-grid (width >= calc(64rem + 8px + clamp(1.05rem, 2.1vw, 2rem))) or ((width >= calc(32rem + 4px)) and (width < 35rem)) {
     .character-card-layout {
         grid-template-columns: 12rem minmax(0, 1fr);
-        grid-template-rows: 1fr;
+    }
+    .character-card-overview {
+        display: contents;
+    }
+    .character-card-heading {
+        grid-column: 1;
+        grid-row: 1 / -1;
+    }
+    .character-card-content {
+        grid-column: 2;
+    }
+    .character-card-summary {
+        grid-row: 1;
     }
 }
 .character-portrait {
     display: block;
     inline-size: 100%;
-    block-size: clamp(7.25rem, 33cqi, 9.5rem);
+    block-size: clamp(7.25rem, calc(var(--character-card-width) * 0.33), 9.5rem);
     object-fit: contain;
 }
 .character-card h2 {
     margin: 0 0.65rem;
-    font-size: clamp(1.05rem, 3.8cqi, 1.3rem);
+    font-size: clamp(1.05rem, calc(var(--character-card-width) * 0.038), 1.3rem);
     line-height: 1.2;
     text-align: center;
 }
 .character-card-content {
-    display: flex;
+    display: grid;
     min-width: 0;
-    flex-direction: column;
+    align-content: start;
     gap: 0.7rem;
-    padding: 0.85rem;
+    padding-inline: 0.85rem;
+}
+.character-card-summary {
+    padding-block-start: 0.85rem;
+}
+.character-card-gift-section {
+    grid-row: 2;
+    grid-template-rows: auto 1fr;
+}
+.character-card-controls {
+    grid-row: 3;
+    align-content: end;
+    padding-block-end: 0.85rem;
 }
 .character-card h3 {
     margin: 0;
@@ -182,6 +223,7 @@
 }
 .character-gifts {
     display: grid;
+    align-content: start;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.45rem;
     margin: 0;
@@ -215,9 +257,6 @@
 }
 .character-gift-gems {
     color: var(--gem-text);
-}
-.character-card-actions {
-    margin-top: auto;
 }
 .character-card-actions:has(.character-talk-action, .character-gift-action) {
     flex-wrap: nowrap;
@@ -324,11 +363,13 @@
 
 .character-gift-pages {
     display: grid;
+    grid-template-rows: 1fr auto;
     gap: 0.3rem;
 }
 .character-gift-frame {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
     align-items: center;
     gap: 0.3rem;
 }
@@ -337,6 +378,7 @@
 }
 .character-gift-arrow {
     display: grid;
+    align-self: center;
     place-items: center;
     min-block-size: 2.75rem;
     padding: 0;

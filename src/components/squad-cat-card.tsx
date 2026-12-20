@@ -188,155 +188,165 @@ export default function SquadCatCard(props: SquadCatCardProps) {
     return (
         <li className="squad-cat-card" data-rarity={rarity}>
             <div className="squad-cat-layout">
-                <div className="squad-cat-heading">
-                    <button
-                        className="form-action-secondary squad-cat-squad-action"
-                        type="button"
-                        aria-pressed={isInSquad}
-                        aria-label={`${isInSquad ? "Quitar a" : "Añadir a"} ${name} ${isInSquad ? "del" : "al"} escuadrón`}
-                        disabled={!isInSquad && squad.length >= SQUAD_CAT_SQUAD.MAX_MEMBERS}
-                        onClick={() => toggleSquadCat({ cat, imageVersion })}
-                    >
-                        {isInSquad ? "Quitar del escuadrón" : "Añadir al escuadrón"}
-                    </button>
-                    <div className="squad-cat-visual">
-                        <SquadCatPortrait
-                            key={selectedSkin?.id ?? id}
-                            id={selectedSkin?.id ?? id}
-                            name={selectedSkin?.name ?? name}
-                            imageVersion={selectedSkin ? (skinImageVersions[selectedSkin.id] ?? 0) : imageVersion}
-                            kind={selectedSkin ? "skin" : "cat"}
-                        />
-                        <div className="squad-cat-stars" role="group" aria-label={`Estrellas de ${name}`}>
-                            {STAR_LEVELS.map(function renderStar(level) {
-                                return (
-                                    <button
-                                        key={level}
-                                        type="button"
-                                        className="squad-cat-star"
-                                        aria-label={`${level} ${level === 1 ? "estrella" : "estrellas"}`}
-                                        aria-pressed={stars === level}
-                                        data-filled={level <= stars}
-                                        title={stars === level ? "Volver a estadísticas base" : `${level} ★`}
-                                        onClick={() => setCatStars({ id, stars: stars === level ? 0 : level })}
-                                    >
-                                        <span aria-hidden="true">{level <= stars ? "★" : "☆"}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                    <div className="squad-cat-identity">
-                        <h2>{name}</h2>
-                        <span className="squad-cat-rarity">{rarityLabel}</span>
-                    </div>
-                </div>
-                <div className="squad-cat-content">
-                    <div className="squad-cat-stat-panel">
-                        <dl className="squad-cat-stats" aria-live="polite">
-                            {SQUAD_CAT_STATS.map(function renderStat({ field, label, icon, integer, percent }) {
-                                const { base, skinBonus, equipmentBonus, total } = stats[field];
-                                const hasEquipment =
-                                    equipment !== null && (field === "attack" || field === "attack_speed");
-                                const showSkin = selectedSkin !== null && field === "attack";
-                                const displayedBase = integer ? Math.round(base) : base;
-                                const displayedTotal = integer ? Math.round(total) : total;
-                                const displayedEquipmentBonus = integer
-                                    ? displayedTotal - displayedBase - skinBonus
-                                    : equipmentBonus;
-                                return (
-                                    <div key={field} data-stat={field}>
-                                        <dt>
-                                            <span aria-hidden="true">
-                                                <SquadCatIcon name={icon} />
-                                            </span>{" "}
-                                            {label}
-                                        </dt>
-                                        <dd>
-                                            <span className="squad-cat-stat-total">
-                                                {formatNumber(displayedTotal)}
-                                                {percent ? " %" : ""}
-                                            </span>
-                                            {(showSkin || hasEquipment) && (
-                                                <span className="squad-cat-stat-breakdown">
-                                                    <span>
-                                                        Base: <span>{formatNumber(displayedBase)}</span>
-                                                    </span>
-                                                    {showSkin && (
-                                                        <span>
-                                                            Skin: <span>+{formatNumber(skinBonus)}</span>
-                                                        </span>
-                                                    )}
-                                                    {hasEquipment && (
-                                                        <span>
-                                                            Equipo:{" "}
-                                                            <span>
-                                                                {displayedEquipmentBonus >= 0 ? "+" : ""}
-                                                                {formatNumber(displayedEquipmentBonus)}
-                                                            </span>
-                                                        </span>
-                                                    )}
-                                                </span>
-                                            )}
-                                        </dd>
-                                    </div>
-                                );
-                            })}
-                        </dl>
-                    </div>
-
-                    {stars > 0 && (
-                        <div className="squad-cat-fusion">
-                            <p>
-                                Fusión a {stars} ★: <strong>{formatNumber(costs[stars - 1])} de oro</strong>
-                            </p>
-                            <div className="squad-cat-fusion-total">
-                                <div>
-                                    <span>Desde {startingStars} ★</span>
-                                    <div
-                                        className="squad-cat-stars squad-cat-fusion-stars"
-                                        role="group"
-                                        aria-label={`Estrellas de partida de ${name}`}
-                                    >
-                                        {STAR_LEVELS.map(function renderStartingStar(level) {
-                                            return (
-                                                <button
-                                                    key={level}
-                                                    type="button"
-                                                    className="squad-cat-star"
-                                                    aria-label={`Partir de ${level} ${level === 1 ? "estrella" : "estrellas"}`}
-                                                    aria-pressed={startingStars === level}
-                                                    data-filled={level <= startingStars}
-                                                    disabled={level > stars}
-                                                    title={
-                                                        startingStars === level
-                                                            ? "Partir de cero estrellas"
-                                                            : `Partir de ${level} ★`
-                                                    }
-                                                    onClick={() => setFusionStart(startingStars === level ? 0 : level)}
-                                                >
-                                                    <span aria-hidden="true">{level <= startingStars ? "★" : "☆"}</span>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                                <p aria-live="polite">
-                                    Total de {startingStars} a {stars} ★:{" "}
-                                    <strong>{formatNumber(totalFusionCost)} de oro</strong>
-                                </p>
+                <div className="squad-cat-overview">
+                    <div className="squad-cat-heading">
+                        <button
+                            className="form-action-secondary squad-cat-squad-action"
+                            type="button"
+                            aria-pressed={isInSquad}
+                            aria-label={`${isInSquad ? "Quitar a" : "Añadir a"} ${name} ${isInSquad ? "del" : "al"} escuadrón`}
+                            disabled={!isInSquad && squad.length >= SQUAD_CAT_SQUAD.MAX_MEMBERS}
+                            onClick={() => toggleSquadCat({ cat, imageVersion })}
+                        >
+                            {isInSquad ? "Quitar del escuadrón" : "Añadir al escuadrón"}
+                        </button>
+                        <div className="squad-cat-visual">
+                            <SquadCatPortrait
+                                key={selectedSkin?.id ?? id}
+                                id={selectedSkin?.id ?? id}
+                                name={selectedSkin?.name ?? name}
+                                imageVersion={selectedSkin ? (skinImageVersions[selectedSkin.id] ?? 0) : imageVersion}
+                                kind={selectedSkin ? "skin" : "cat"}
+                            />
+                            <div className="squad-cat-stars" role="group" aria-label={`Estrellas de ${name}`}>
+                                {STAR_LEVELS.map(function renderStar(level) {
+                                    return (
+                                        <button
+                                            key={level}
+                                            type="button"
+                                            className="squad-cat-star"
+                                            aria-label={`${level} ${level === 1 ? "estrella" : "estrellas"}`}
+                                            aria-pressed={stars === level}
+                                            data-filled={level <= stars}
+                                            title={stars === level ? "Volver a estadísticas base" : `${level} ★`}
+                                            onClick={() => setCatStars({ id, stars: stars === level ? 0 : level })}
+                                        >
+                                            <span aria-hidden="true">{level <= stars ? "★" : "☆"}</span>
+                                        </button>
+                                    );
+                                })}
                             </div>
                         </div>
-                    )}
-                    <p className="squad-cat-tier">
-                        {stars
-                            ? `${stars} ★ · Ataque ×${formatNumber(attackMultiplier)} · Habilidad +${formatNumber((power - 1) * 100)} %`
-                            : "Estadísticas base · Selecciona estrellas para comparar"}
-                    </p>
+                        <div className="squad-cat-identity">
+                            <h2>{name}</h2>
+                            <span className="squad-cat-rarity">{rarityLabel}</span>
+                        </div>
+                    </div>
+                    <div className="squad-cat-content squad-cat-summary">
+                        <div className="squad-cat-stat-panel">
+                            <dl className="squad-cat-stats" aria-live="polite">
+                                {SQUAD_CAT_STATS.map(function renderStat({ field, label, icon, integer, percent }) {
+                                    const { base, skinBonus, equipmentBonus, total } = stats[field];
+                                    const hasEquipment =
+                                        equipment !== null && (field === "attack" || field === "attack_speed");
+                                    const showSkin = selectedSkin !== null && field === "attack";
+                                    const displayedBase = integer ? Math.round(base) : base;
+                                    const displayedTotal = integer ? Math.round(total) : total;
+                                    const displayedEquipmentBonus = integer
+                                        ? displayedTotal - displayedBase - skinBonus
+                                        : equipmentBonus;
+                                    return (
+                                        <div key={field} data-stat={field}>
+                                            <dt>
+                                                <span aria-hidden="true">
+                                                    <SquadCatIcon name={icon} />
+                                                </span>{" "}
+                                                {label}
+                                            </dt>
+                                            <dd>
+                                                <span className="squad-cat-stat-total">
+                                                    {formatNumber(displayedTotal)}
+                                                    {percent ? " %" : ""}
+                                                </span>
+                                                {(showSkin || hasEquipment) && (
+                                                    <span className="squad-cat-stat-breakdown">
+                                                        <span>
+                                                            Base: <span>{formatNumber(displayedBase)}</span>
+                                                        </span>
+                                                        {showSkin && (
+                                                            <span>
+                                                                Skin: <span>+{formatNumber(skinBonus)}</span>
+                                                            </span>
+                                                        )}
+                                                        {hasEquipment && (
+                                                            <span>
+                                                                Equipo:{" "}
+                                                                <span>
+                                                                    {displayedEquipmentBonus >= 0 ? "+" : ""}
+                                                                    {formatNumber(displayedEquipmentBonus)}
+                                                                </span>
+                                                            </span>
+                                                        )}
+                                                    </span>
+                                                )}
+                                            </dd>
+                                        </div>
+                                    );
+                                })}
+                            </dl>
+                        </div>
+
+                        {stars > 0 && (
+                            <div className="squad-cat-fusion">
+                                <p>
+                                    Fusión a {stars} ★: <strong>{formatNumber(costs[stars - 1])} de oro</strong>
+                                </p>
+                                <div className="squad-cat-fusion-total">
+                                    <div>
+                                        <span>Desde {startingStars} ★</span>
+                                        <div
+                                            className="squad-cat-stars squad-cat-fusion-stars"
+                                            role="group"
+                                            aria-label={`Estrellas de partida de ${name}`}
+                                        >
+                                            {STAR_LEVELS.map(function renderStartingStar(level) {
+                                                return (
+                                                    <button
+                                                        key={level}
+                                                        type="button"
+                                                        className="squad-cat-star"
+                                                        aria-label={`Partir de ${level} ${level === 1 ? "estrella" : "estrellas"}`}
+                                                        aria-pressed={startingStars === level}
+                                                        data-filled={level <= startingStars}
+                                                        disabled={level > stars}
+                                                        title={
+                                                            startingStars === level
+                                                                ? "Partir de cero estrellas"
+                                                                : `Partir de ${level} ★`
+                                                        }
+                                                        onClick={() => {
+                                                            setFusionStart(startingStars === level ? 0 : level);
+                                                        }}
+                                                    >
+                                                        <span aria-hidden="true">
+                                                            {level <= startingStars ? "★" : "☆"}
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                    <p aria-live="polite">
+                                        Total de {startingStars} a {stars} ★:{" "}
+                                        <strong>{formatNumber(totalFusionCost)} de oro</strong>
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+                        <p className="squad-cat-tier">
+                            {stars
+                                ? `${stars} ★ · Ataque ×${formatNumber(attackMultiplier)} · Habilidad +${formatNumber((power - 1) * 100)} %`
+                                : "Estadísticas base · Selecciona estrellas para comparar"}
+                        </p>
+                    </div>
+                </div>
+                <div className="squad-cat-content squad-cat-skills">
                     {skills.map(function renderSkill(skill) {
                         return <SquadCatSkill key={skill.id} skill={skill} stars={stars} />;
                     })}
                     {!skills.length && <p className="squad-cat-empty">Sin habilidades registradas.</p>}
+                </div>
+                <div className="squad-cat-content squad-cat-footer">
                     {(skins.length > 0 || canManage) && (
                         <section className="squad-cat-skins">
                             <div className="squad-cat-skins-heading">
