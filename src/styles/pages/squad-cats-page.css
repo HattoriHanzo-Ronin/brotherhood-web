@@ -396,3 +396,8 @@
 .squad-cat-footer {
     margin-block-start: auto;
 }
+
+.squad-cat-skin-editor {
+    max-inline-size: 40rem;
+    margin-bottom: 1rem;
+}
