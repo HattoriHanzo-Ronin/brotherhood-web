@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Navigate, NavLink, Outlet, Route, Routes, useMatch } from "react-router";
+import GameNavigation from "./components/game-navigation";
 import NavigationMenu from "./components/navigation-menu";
 import ProtectedRoute from "./components/protected-route";
 import { useTheme } from "./components/theme-provider";
@@ -16,8 +17,8 @@ import SettingsPage from "./pages/settings-page";
 function NavigationLayout() {
     const { mode } = useTheme();
     const {
-        CAT_VS_ZOMBIES: { path, label },
-        SQUAD_CATS: { path: squadPath, label: squadLabel },
+        CAT_VS_ZOMBIES: { path },
+        SQUAD_CATS: { path: squadPath },
         ADMIN_USERS: { path: usersPath, label: usersLabel }
     } = NAVIGATION_ROUTES;
     const isCatalog = useMatch(path) !== null;
@@ -28,16 +29,7 @@ function NavigationLayout() {
     return (
         <div className="app-shell" data-theme={mode}>
             <NavigationMenu>
-                {(isCatalog || isSquadPage) && (
-                    <nav className="app-game-navigation" aria-label={label}>
-                        <NavLink to={path} end>
-                            Personajes del pueblo
-                        </NavLink>
-                        <NavLink to={squadPath} end>
-                            {squadLabel}
-                        </NavLink>
-                    </nav>
-                )}
+                {(isCatalog || isSquadPage) && <GameNavigation />}
                 {!isCatalog && !isSquadPage && (
                     <nav className="app-game-navigation" aria-label="Navegación principal">
                         <NavLink to={path} end>
