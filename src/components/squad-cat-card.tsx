@@ -103,7 +103,7 @@ function SquadCatSkill(props: SquadCatSkillProps) {
 }
 
 export default function SquadCatCard(props: SquadCatCardProps) {
-    const { cat, imageVersion } = props;
+    const { cat, imageVersion, canManage, disabled, onEdit, onDelete } = props;
     const { id, name, rarity, skills, skins } = cat;
     const { label: rarityLabel } = SQUAD_CAT_RARITIES[rarity];
 
@@ -176,6 +176,28 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                             <p className="squad-cat-empty">Sin skins registradas.</p>
                         )}
                     </section>
+                    {canManage && (
+                        <div className="form-actions squad-cat-footer">
+                            <button
+                                type="button"
+                                className="form-action-secondary"
+                                disabled={disabled}
+                                onClick={onEdit}
+                                aria-label={`Editar ${name}`}
+                            >
+                                Editar gato
+                            </button>
+                            <button
+                                type="button"
+                                className="form-action-secondary form-action-danger"
+                                disabled={disabled}
+                                onClick={onDelete}
+                                aria-label={`Eliminar ${name}`}
+                            >
+                                Eliminar gato
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         </li>
