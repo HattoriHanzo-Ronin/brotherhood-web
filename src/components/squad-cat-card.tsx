@@ -39,28 +39,37 @@ function formatSkillPercentage(value: number, stars: number): string {
  * @param {SquadCat} params.cat Complete base cat
  * @param {number} params.stars Selected star count
  * @param {NestedSquadCatSkin|null} params.skin Selected skin record
+ * @param {SquadCatEquipment|null} params.equipment Squad equipment
  * @returns {SquadCatCalculationResult} Derived statistics
  */
-export function calculateSquadCat({ cat, stars, skin }: SquadCatCalculationRequest): SquadCatCalculationResult {
+export function calculateSquadCat({
+    cat,
+    stars,
+    skin,
+    equipment
+}: SquadCatCalculationRequest): SquadCatCalculationResult {
     const { attack, attack_speed, critical_chance, attack_range } = cat;
     const { attackMultiplier } = SQUAD_CAT_STARS[stars];
+    const { attackPercent = 0, attackSpeedPercent = 0 } = equipment ?? {};
     const baseAttack = attack * attackMultiplier;
     const skinBonus = skin ? Math.floor((baseAttack * skin.attack_percentage) / 100) : 0;
     const attackWithSkin = baseAttack + skinBonus;
+    const attackEquipmentBonus = (attackWithSkin * attackPercent) / 100;
+    const speedEquipmentBonus = (attack_speed * attackSpeedPercent) / 100;
 
     return {
         stats: {
             attack: {
                 base: baseAttack,
                 skinBonus,
-                equipmentBonus: 0,
-                total: attackWithSkin
+                equipmentBonus: attackEquipmentBonus,
+                total: attackWithSkin + attackEquipmentBonus
             },
             attack_speed: {
                 base: attack_speed,
                 skinBonus: 0,
-                equipmentBonus: 0,
-                total: attack_speed
+                equipmentBonus: speedEquipmentBonus,
+                total: attack_speed + speedEquipmentBonus
             },
             critical_chance: { base: critical_chance, skinBonus: 0, equipmentBonus: 0, total: critical_chance },
             attack_range: { base: attack_range, skinBonus: 0, equipmentBonus: 0, total: attack_range }
@@ -156,12 +165,12 @@ export default function SquadCatCard(props: SquadCatCardProps) {
     } = props;
     const { id, name, rarity, skills, skins } = cat;
     const { costs, label: rarityLabel } = SQUAD_CAT_RARITIES[rarity];
-    const { catStars, equippedSkins, setCatStars, setCatSkin } = useAppContext();
+    const { catStars, equippedSkins, equipment, setCatStars, setCatSkin } = useAppContext();
     const stars = catStars[id] ?? 0;
     const selectedSkinId = equippedSkins[id] ?? null;
     const selectedSkin = skins.find(({ id: currentId }) => currentId === selectedSkinId) ?? null;
     const { attackMultiplier, power } = SQUAD_CAT_STARS[stars];
-    const { stats } = calculateSquadCat({ cat, stars, skin: selectedSkin });
+    const { stats } = calculateSquadCat({ cat, stars, skin: selectedSkin, equipment });
 
     useEffect(() => {
         if (selectedSkinId && !selectedSkin) {
@@ -209,9 +218,15 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                     <div className="squad-cat-stat-panel">
                         <dl className="squad-cat-stats" aria-live="polite">
                             {SQUAD_CAT_STATS.map(function renderStat({ field, label, icon, integer, percent }) {
-                                const { base, skinBonus, total } = stats[field];
+                                const { base, skinBonus, equipmentBonus, total } = stats[field];
+                                const hasEquipment =
+                                    equipment !== null && (field === "attack" || field === "attack_speed");
+                                const showSkin = selectedSkin !== null && field === "attack";
                                 const displayedBase = integer ? Math.round(base) : base;
                                 const displayedTotal = integer ? Math.round(total) : total;
+                                const displayedEquipmentBonus = integer
+                                    ? displayedTotal - displayedBase - skinBonus
+                                    : equipmentBonus;
                                 return (
                                     <div key={field} data-stat={field}>
                                         <dt>
@@ -225,14 +240,25 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                                                 {formatNumber(displayedTotal)}
                                                 {percent ? " %" : ""}
                                             </span>
-                                            {selectedSkin && field === "attack" && (
+                                            {(showSkin || hasEquipment) && (
                                                 <span className="squad-cat-stat-breakdown">
                                                     <span>
                                                         Base: <span>{formatNumber(displayedBase)}</span>
                                                     </span>
-                                                    <span>
-                                                        Skin: <span>+{formatNumber(skinBonus)}</span>
-                                                    </span>
+                                                    {showSkin && (
+                                                        <span>
+                                                            Skin: <span>+{formatNumber(skinBonus)}</span>
+                                                        </span>
+                                                    )}
+                                                    {hasEquipment && (
+                                                        <span>
+                                                            Equipo:{" "}
+                                                            <span>
+                                                                {displayedEquipmentBonus >= 0 ? "+" : ""}
+                                                                {formatNumber(displayedEquipmentBonus)}
+                                                            </span>
+                                                        </span>
+                                                    )}
                                                 </span>
                                             )}
                                         </dd>
