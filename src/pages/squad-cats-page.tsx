@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router";
 import ApiFeedback from "../components/api-feedback";
 import SquadCatCard from "../components/squad-cat-card";
 import SquadCatEditor from "../components/squad-cat-editor";
+import SquadCatSkinEditor from "../components/squad-cat-skin-editor";
 
 import NameSearch from "../components/name-search";
 import { useOperationContext } from "../components/operation-provider";
@@ -10,11 +11,18 @@ import USER_ROLE from "../config/auth/user-role";
 import SQUAD_CAT_RARITIES from "../config/squad-cats/squad-cat-rarities";
 import useApiList from "../hooks/use-api-list";
 import useFormSubmission from "../hooks/use-form-submission";
-import type { SquadCat, SquadCatRarity, SquadCatSaveResult } from "../types/squad-cats/squad-cat";
+import type {
+    SquadCat,
+    SquadCatRarity,
+    SquadCatSaveResult,
+    SquadCatSkin,
+    SquadCatSkinSaveResult
+} from "../types/squad-cats/squad-cat";
 import type {
     SquadCatAction,
     SquadCatCatalogProps,
-    SquadCatFiltersProps
+    SquadCatFiltersProps,
+    SquadCatSkinAction
 } from "../types/squad-cats/squad-cat-presentation";
 import type ApiUtils from "../utils/api-utils";
 import "../styles/pages/squad-cats-page.css";
@@ -81,7 +89,9 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
     const [action, setAction] = useState<SquadCatAction | null>(null);
     const [notice, setNotice] = useState<string>("");
     const [imageVersions, setImageVersions] = useState<Partial<Record<string, number>>>({});
-    const busy = !!action || isSubmitting;
+    const [skinAction, setSkinAction] = useState<SquadCatSkinAction | null>(null);
+    const [skinImageVersions, setSkinImageVersions] = useState<Partial<Record<string, number>>>({});
+    const busy = !!action || !!skinAction || isSubmitting;
     const visibleCats = cats.filter(function matchesRarity({ rarity: catRarity }) {
         return !rarity || catRarity === rarity;
     });
@@ -131,8 +141,63 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
 
     function handleMissing() {
         setAction(null);
+        setSkinAction(null);
         refreshItems();
         setNotice("El registro ya no existe. Se ha actualizado el listado.");
+    }
+
+    function editSkin(selection: SquadCatSkinAction) {
+        setNotice("");
+        setSkinAction(selection);
+    }
+
+    function saveSkin({ skin, imageId }: SquadCatSkinSaveResult) {
+        const { cat_id, ...nestedSkin } = skin;
+        updateItems(function updateCats(items) {
+            return items.map(function updateCat(cat) {
+                if (cat.id !== cat_id) {
+                    return cat;
+                }
+
+                const skins = [...cat.skins.filter(({ id }) => id !== skin.id), nestedSkin];
+                return {
+                    ...cat,
+                    skins: skins.toSorted(({ name: left }, { name: right }) => left.localeCompare(right))
+                };
+            });
+        });
+
+        if (imageId) {
+            setSkinImageVersions((current) => ({ ...current, [imageId]: (current[imageId] ?? 0) + 1 }));
+        }
+
+        setSkinAction(null);
+        setNotice("Skin guardada.");
+    }
+
+    async function deleteSkin(skin: SquadCatSkin) {
+        const { id, cat_id, name } = skin;
+        if (!window.confirm(`¿Eliminar la skin ${name} y su imagen? El gato y las demás skins se conservarán.`)) {
+            return;
+        }
+
+        setNotice("");
+        const response = await submit(() => executeApiRequest((api) => api.deleteSquadCatSkin({ id })));
+        if (response.success) {
+            updateItems(function updateCats(items) {
+                return items.map(function updateCat(cat) {
+                    return cat.id === cat_id
+                        ? { ...cat, skins: cat.skins.filter(({ id: skinId }) => skinId !== response.data.id) }
+                        : cat;
+                });
+            });
+            setNotice("Skin eliminada.");
+            return;
+        }
+
+        if (response.error.code === "SQUAD_CAT_SKIN_NOT_FOUND" || response.error.code === "SQUAD_CAT_NOT_FOUND") {
+            handleMissing();
+        }
     }
 
     return (
@@ -186,6 +251,16 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
                     onMissing={handleMissing}
                 />
             )}
+            {canManage && skinAction && (
+                <SquadCatSkinEditor
+                    key={skinAction.skin?.id ?? skinAction.catId}
+                    catId={skinAction.catId}
+                    skin={skinAction.skin}
+                    onSaved={saveSkin}
+                    onCancel={() => setSkinAction(null)}
+                    onMissing={handleMissing}
+                />
+            )}
             {notice && (
                 <p className="squad-cat-status" role="status">
                     {notice}
@@ -218,6 +293,10 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
                                     setAction({ kind: "edit", cat });
                                 }}
                                 onDelete={() => void deleteCat(cat)}
+                                skinImageVersions={skinImageVersions}
+                                onAddSkin={() => editSkin({ catId: cat.id })}
+                                onEditSkin={(skin) => editSkin({ catId: cat.id, skin: { ...skin, cat_id: cat.id } })}
+                                onDeleteSkin={(skin) => void deleteSkin({ ...skin, cat_id: cat.id })}
                             />
                         );
                     })}

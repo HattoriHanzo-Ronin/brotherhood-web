@@ -390,14 +390,22 @@
 }
 
 .squad-cat-admin-actions,
-.squad-cat-editor {
+.squad-cat-editor,
+.squad-cat-skin-editor {
     margin-bottom: 1rem;
 }
 .squad-cat-footer {
     margin-block-start: auto;
 }
-
+.squad-cat-skin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-block-start: 0.5rem;
+}
+.squad-cat-skins > button {
+    justify-self: start;
+}
 .squad-cat-skin-editor {
     max-inline-size: 40rem;
-    margin-bottom: 1rem;
 }

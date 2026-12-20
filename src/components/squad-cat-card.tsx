@@ -103,7 +103,18 @@ function SquadCatSkill(props: SquadCatSkillProps) {
 }
 
 export default function SquadCatCard(props: SquadCatCardProps) {
-    const { cat, imageVersion, canManage, disabled, onEdit, onDelete } = props;
+    const {
+        cat,
+        imageVersion,
+        canManage,
+        disabled,
+        onEdit,
+        onDelete,
+        skinImageVersions,
+        onAddSkin,
+        onEditSkin,
+        onDeleteSkin
+    } = props;
     const { id, name, rarity, skills, skins } = cat;
     const { label: rarityLabel } = SQUAD_CAT_RARITIES[rarity];
 
@@ -153,13 +164,14 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                         <h3>Skins</h3>
                         {skins.length ? (
                             <ul className="squad-cat-skin-list">
-                                {skins.map(function renderSkin({ id: skinId, name: skinName, attack_percentage }) {
+                                {skins.map(function renderSkin(skin) {
+                                    const { id: skinId, name: skinName, attack_percentage } = skin;
                                     return (
                                         <li className="squad-cat-skin" key={skinId}>
                                             <SquadCatPortrait
                                                 id={skinId}
                                                 name={skinName}
-                                                imageVersion={0}
+                                                imageVersion={skinImageVersions[skinId] ?? 0}
                                                 kind="skin"
                                             />
                                             <div>
@@ -167,6 +179,28 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                                                 <span className="squad-cat-skin-bonus">
                                                     +{formatNumber(attack_percentage)} % de ataque
                                                 </span>
+                                                {canManage && (
+                                                    <div className="squad-cat-skin-actions">
+                                                        <button
+                                                            type="button"
+                                                            className="form-action-secondary"
+                                                            disabled={disabled}
+                                                            onClick={() => onEditSkin(skin)}
+                                                            aria-label={`Editar skin ${skinName}`}
+                                                        >
+                                                            Editar
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="form-action-secondary form-action-danger"
+                                                            disabled={disabled}
+                                                            onClick={() => onDeleteSkin(skin)}
+                                                            aria-label={`Eliminar skin ${skinName}`}
+                                                        >
+                                                            Eliminar
+                                                        </button>
+                                                    </div>
+                                                )}
                                             </div>
                                         </li>
                                     );
@@ -174,6 +208,16 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                             </ul>
                         ) : (
                             <p className="squad-cat-empty">Sin skins registradas.</p>
+                        )}
+                        {canManage && (
+                            <button
+                                className="form-action-secondary"
+                                type="button"
+                                disabled={disabled}
+                                onClick={onAddSkin}
+                            >
+                                Añadir skin
+                            </button>
                         )}
                     </section>
                     {canManage && (

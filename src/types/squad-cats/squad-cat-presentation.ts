@@ -7,6 +7,7 @@ import type {
     SquadCatSkill,
     SquadCatStats,
     SquadCatSkin,
+    NestedSquadCatSkin,
     SquadCatSkinSaveResult
 } from "./squad-cat";
 import type { ApiErrorResponse } from "../api/api-response";
@@ -52,6 +53,10 @@ export type SquadCatCardProps = {
     readonly imageVersion: number;
     readonly onEdit: () => void;
     readonly onDelete: () => void;
+    readonly skinImageVersions: Readonly<Partial<Record<string, number>>>;
+    readonly onAddSkin: () => void;
+    readonly onEditSkin: (skin: NestedSquadCatSkin) => void;
+    readonly onDeleteSkin: (skin: NestedSquadCatSkin) => void;
 };
 export type SquadCatCatalogProps = {
     readonly canList: boolean;
