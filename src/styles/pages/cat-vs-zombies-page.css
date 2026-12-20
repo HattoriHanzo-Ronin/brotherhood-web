@@ -219,6 +219,10 @@
 .character-card-actions {
     margin-top: auto;
 }
+.character-card-actions:has(.character-talk-action, .character-gift-action) {
+    flex-wrap: nowrap;
+    justify-content: center;
+}
 .character-card-actions button {
     overflow-wrap: anywhere;
 }
@@ -229,6 +233,7 @@
     --interaction-color: var(--warning-text);
 }
 .character-card-actions :is(.character-talk-action, .character-gift-action) {
+    min-inline-size: 0;
     border-color: var(--interaction-color);
     background: color-mix(in srgb, var(--interaction-color) 13%, var(--surface));
     color: var(--interaction-color);
