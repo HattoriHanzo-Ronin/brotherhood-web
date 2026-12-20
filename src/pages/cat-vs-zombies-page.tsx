@@ -12,7 +12,12 @@ import USER_ROLE from "../config/auth/user-role";
 import INTERACTION_FILTER from "../config/cat-vs-zombies/interaction-filter";
 import useApiList from "../hooks/use-api-list";
 import useFormSubmission from "../hooks/use-form-submission";
-import type { CharacterListItem, CharacterSaveResult, InteractionResponse } from "../types/cat-vs-zombies/character";
+import type {
+    CharacterGift,
+    CharacterListItem,
+    CharacterSaveResult,
+    InteractionResponse
+} from "../types/cat-vs-zombies/character";
 import type {
     CharacterAction,
     CharacterCardProps,
@@ -70,6 +75,13 @@ function readInteractionFilter(value: string): InteractionFilter {
 function matchesInteractionFilter(filter: InteractionFilter, isDone: boolean): boolean {
     const { ALL, DONE } = INTERACTION_FILTER;
     return filter === ALL || isDone === (filter === DONE);
+}
+
+function compareGiftCosts(
+    { gems: leftGems, gold: leftGold }: CharacterGift,
+    { gems: rightGems, gold: rightGold }: CharacterGift
+): number {
+    return (leftGems ?? 0) - (rightGems ?? 0) || (leftGold ?? 0) - (rightGold ?? 0);
 }
 
 function CharacterFiltersMenu(props: CharacterFiltersMenuProps) {
@@ -237,7 +249,13 @@ function CharacterCard(props: CharacterCardProps) {
                     <h3>Regalos</h3>
                     {gifts.length ? (
                         <ul className="character-gifts">
-                            {gifts.map(function renderGift({ id: giftId, name, friendship_points, gems, gold }) {
+                            {gifts.toSorted(compareGiftCosts).map(function renderGift({
+                                id: giftId,
+                                name,
+                                friendship_points,
+                                gems,
+                                gold
+                            }) {
                                 return (
                                     <li className="character-gift" key={giftId}>
                                         <strong>{name}</strong>
