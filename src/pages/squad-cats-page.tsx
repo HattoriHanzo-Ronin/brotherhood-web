@@ -1,5 +1,7 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useOutletContext } from "react-router";
+import SquadCatSquadMenu from "../components/squad-cat-squad-menu";
+import { useAppContext } from "../components/app-context-provider";
 import ApiFeedback from "../components/api-feedback";
 import SquadCatCard from "../components/squad-cat-card";
 import SquadCatEditor from "../components/squad-cat-editor";
@@ -80,6 +82,7 @@ function SquadCatFilters(props: SquadCatFiltersProps) {
 
 function SquadCatCatalog(props: SquadCatCatalogProps) {
     const { canList, canManage } = props;
+    const { syncSquadCat, syncSquadCats, removeSquadCat, skinImageVersions, refreshSkinImage } = useAppContext();
     const searchTarget = useOutletContext<HTMLDivElement | null>();
     const { executeApiRequest } = useOperationContext();
     const { result, updateItems, refreshItems } = useApiList<SquadCat>(null, canList ? getSquadCats : null);
@@ -90,14 +93,20 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
     const [notice, setNotice] = useState<string>("");
     const [imageVersions, setImageVersions] = useState<Partial<Record<string, number>>>({});
     const [skinAction, setSkinAction] = useState<SquadCatSkinAction | null>(null);
-    const [skinImageVersions, setSkinImageVersions] = useState<Partial<Record<string, number>>>({});
     const busy = !!action || !!skinAction || isSubmitting;
     const visibleCats = cats.filter(function matchesRarity({ rarity: catRarity }) {
         return !rarity || catRarity === rarity;
     });
 
+    useEffect(() => {
+        if (result?.success) {
+            syncSquadCats(result.data);
+        }
+    }, [result, syncSquadCats]);
+
     function saveCat(saved: SquadCatSaveResult) {
         const { cat, imageId } = saved;
+        syncSquadCat(saved);
         if (cat) {
             updateItems(function updateCats(items) {
                 return [...items.filter(({ id }) => id !== cat.id), cat].toSorted(function compareNames(
@@ -130,6 +139,7 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
         const response = await submit(() => executeApiRequest((api) => api.deleteSquadCat({ id })));
         if (response.success) {
             updateItems((items) => items.filter(({ id: itemId }) => itemId !== response.data.id));
+            removeSquadCat({ id: response.data.id });
             setNotice("Gato eliminado.");
             return;
         }
@@ -168,7 +178,7 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
         });
 
         if (imageId) {
-            setSkinImageVersions((current) => ({ ...current, [imageId]: (current[imageId] ?? 0) + 1 }));
+            refreshSkinImage({ id: imageId });
         }
 
         setSkinAction(null);
@@ -211,6 +221,7 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
                 />
             )}
 
+            {canList && <SquadCatSquadMenu target={searchTarget} />}
             {canManage && (
                 <div className="form-actions squad-cat-admin-actions">
                     <button

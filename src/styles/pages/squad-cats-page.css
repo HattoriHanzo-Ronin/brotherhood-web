@@ -75,7 +75,7 @@
 .squad-cat-heading {
     display: grid;
     min-inline-size: 0;
-    grid-template-rows: 1fr auto;
+    grid-template-rows: auto 1fr auto;
     gap: 0.65rem;
     padding: 0.85rem;
     background: var(--surface-inset);
@@ -396,9 +396,6 @@
 .squad-cat-skin-editor {
     margin-bottom: 1rem;
 }
-.squad-cat-footer {
-    margin-block-start: auto;
-}
 .squad-cat-skin-actions {
     display: flex;
     flex-wrap: wrap;
@@ -602,7 +599,7 @@
     width: fit-content;
     max-inline-size: 100%;
     min-block-size: 2.25rem;
-    justify-self: start;
+    justify-self: center;
     padding-inline: 0.4rem;
     border-color: var(--squad-action-color);
     background: color-mix(in srgb, var(--squad-action-color) 10%, var(--surface));

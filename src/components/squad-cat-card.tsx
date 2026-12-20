@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type { SquadCatCalculationRequest, SquadCatCalculationResult } from "../types/squad-cats/squad-cat-calculation";
 import { useAppContext } from "./app-context-provider";
+import SQUAD_CAT_SQUAD from "../config/squad-cats/squad-cat-squad";
 import SQUAD_CAT_EFFECTS from "../config/squad-cats/squad-cat-effects";
 import SQUAD_CAT_RARITIES from "../config/squad-cats/squad-cat-rarities";
 import SQUAD_CAT_STARS from "../config/squad-cats/squad-cat-stars";
@@ -165,7 +166,8 @@ export default function SquadCatCard(props: SquadCatCardProps) {
     } = props;
     const { id, name, rarity, skills, skins } = cat;
     const { costs, label: rarityLabel } = SQUAD_CAT_RARITIES[rarity];
-    const { catStars, equippedSkins, equipment, setCatStars, setCatSkin } = useAppContext();
+    const { squad, catStars, equippedSkins, equipment, toggleSquadCat, setCatStars, setCatSkin } = useAppContext();
+    const isInSquad = squad.some(({ cat: { id: memberId } }) => memberId === id);
     const stars = catStars[id] ?? 0;
     const selectedSkinId = equippedSkins[id] ?? null;
     const selectedSkin = skins.find(({ id: currentId }) => currentId === selectedSkinId) ?? null;
@@ -182,6 +184,16 @@ export default function SquadCatCard(props: SquadCatCardProps) {
         <li className="squad-cat-card" data-rarity={rarity}>
             <div className="squad-cat-layout">
                 <div className="squad-cat-heading">
+                    <button
+                        className="form-action-secondary squad-cat-squad-action"
+                        type="button"
+                        aria-pressed={isInSquad}
+                        aria-label={`${isInSquad ? "Quitar a" : "Añadir a"} ${name} ${isInSquad ? "del" : "al"} escuadrón`}
+                        disabled={!isInSquad && squad.length >= SQUAD_CAT_SQUAD.MAX_MEMBERS}
+                        onClick={() => toggleSquadCat({ cat, imageVersion })}
+                    >
+                        {isInSquad ? "Quitar del escuadrón" : "Añadir al escuadrón"}
+                    </button>
                     <div className="squad-cat-visual">
                         <SquadCatPortrait
                             key={selectedSkin?.id ?? id}
@@ -375,7 +387,7 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                         </section>
                     )}
                     {canManage && (
-                        <div className="form-actions squad-cat-footer">
+                        <div className="form-actions">
                             <button
                                 type="button"
                                 className="form-action-secondary"
