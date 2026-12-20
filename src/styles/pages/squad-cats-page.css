@@ -1,0 +1,249 @@
+.squad-cat-card {
+    --rarity-color: #68717d;
+}
+.squad-cat-card[data-rarity="RARE"] {
+    --rarity-color: #1673b8;
+}
+.squad-cat-card[data-rarity="EPIC"] {
+    --rarity-color: #9346c4;
+}
+.squad-cat-card[data-rarity="LEGENDARY"] {
+    --rarity-color: #926900;
+}
+.squad-cat-card[data-rarity="MYTHIC"] {
+    --rarity-color: #cb354e;
+}
+[data-theme="dark"] .squad-cat-card[data-rarity="COMMON"] {
+    --rarity-color: #a4acb5;
+}
+[data-theme="dark"] .squad-cat-card[data-rarity="RARE"] {
+    --rarity-color: #51bbf5;
+}
+[data-theme="dark"] .squad-cat-card[data-rarity="EPIC"] {
+    --rarity-color: #c58aef;
+}
+[data-theme="dark"] .squad-cat-card[data-rarity="LEGENDARY"] {
+    --rarity-color: #f0c84f;
+}
+[data-theme="dark"] .squad-cat-card[data-rarity="MYTHIC"] {
+    --rarity-color: #ff7b8d;
+}
+.app-content:has(> .squad-cats-page) {
+    padding-block: clamp(1rem, 2.5vw, 2.5rem) 4rem;
+    padding-inline: clamp(1rem, 2vw, 2rem);
+}
+.squad-cat-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1.05rem, 2.1vw, 2rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+@media (min-width: 46rem) {
+    .squad-cat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (min-width: 60rem) {
+    .app-content:has(> .squad-cats-page) {
+        padding-inline: 10%;
+    }
+}
+.squad-cat-status,
+.squad-cats-page > .api-feedback-error {
+    width: fit-content;
+    padding: 0.6rem 0.85rem;
+    border-radius: 0.65rem;
+    background: var(--surface);
+}
+.squad-cat-card {
+    min-inline-size: 0;
+    container-type: inline-size;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    border: 2px solid var(--rarity-color);
+    border-radius: 1rem;
+    background: var(--surface);
+    box-shadow: 0 0 0.8rem color-mix(in srgb, var(--rarity-color) 23%, transparent);
+}
+.squad-cat-layout {
+    display: grid;
+    min-block-size: 100%;
+    grid-template-rows: auto 1fr;
+}
+.squad-cat-heading {
+    display: grid;
+    min-inline-size: 0;
+    grid-template-rows: 1fr auto;
+    gap: 0.65rem;
+    padding: 0.85rem;
+    background: var(--surface-inset);
+}
+.squad-cat-visual {
+    display: grid;
+    min-inline-size: 0;
+    align-content: center;
+    justify-items: center;
+    gap: 0.65rem;
+}
+.squad-cat-identity {
+    display: grid;
+    min-inline-size: 0;
+    justify-items: center;
+    gap: 0.65rem;
+}
+.squad-cat-portrait {
+    display: block;
+    inline-size: 100%;
+    block-size: clamp(8.5rem, 35cqi, 11rem);
+    object-fit: contain;
+}
+.squad-cat-heading h2 {
+    margin: 0;
+    font-size: clamp(1.05rem, 3.8cqi, 1.3rem);
+    line-height: 1.2;
+    text-align: center;
+}
+.squad-cat-rarity {
+    padding: 0.15rem 0.55rem;
+    border: 1px solid var(--rarity-color);
+    border-radius: 1rem;
+    color: var(--rarity-color);
+    font-size: 0.79rem;
+    font-weight: 700;
+}
+.squad-cat-content {
+    display: flex;
+    min-inline-size: 0;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.9rem;
+}
+.squad-cat-stat-panel {
+    padding: 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+    background: var(--surface-inset);
+}
+.squad-cat-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin: 0;
+}
+.squad-cat-stats [data-stat="attack"] {
+    --stat-color: light-dark(#ad382f, #ff897c);
+}
+.squad-cat-stats [data-stat="attack_speed"] {
+    --stat-color: light-dark(#176da5, #72cbff);
+}
+.squad-cat-stats [data-stat="critical_chance"] {
+    --stat-color: light-dark(#886000, #f8ce60);
+}
+.squad-cat-stats [data-stat="attack_range"] {
+    --stat-color: light-dark(#8046ac, #ca9af5);
+}
+.squad-cat-stats dt {
+    color: color-mix(in srgb, var(--stat-color) 65%, var(--text-muted));
+    font-size: 0.75rem;
+}
+.squad-cat-stats dd {
+    margin: 0.15rem 0 0;
+    color: var(--stat-color);
+    font-size: 0.84rem;
+    font-weight: 650;
+}
+.squad-cat-cooldown {
+    color: light-dark(#176992, #91ddf5);
+    font-size: 0.79rem;
+}
+.squad-cat-skill {
+    display: grid;
+    gap: 0.65rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.7rem;
+    background: var(--surface-inset);
+}
+.squad-cat-skill-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.35rem 0.75rem;
+}
+.squad-cat-skill h3 {
+    margin: 0;
+    font-size: 0.92rem;
+}
+.squad-cat-effects {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.79rem;
+}
+.squad-cat-effects li {
+    --effect-color: var(--warning-text);
+
+    display: flex;
+    min-inline-size: 0;
+    align-items: start;
+    gap: 0.5rem;
+}
+.squad-cat-effects li > span:last-child {
+    min-inline-size: 0;
+}
+.squad-cat-effects [data-tone="damage"] {
+    --effect-color: var(--error-text);
+}
+.squad-cat-effects [data-tone="poison"] {
+    --effect-color: var(--accent);
+}
+.squad-cat-effects [data-tone="ice"] {
+    --effect-color: light-dark(#176992, #75d1f6);
+}
+.squad-cat-effects [data-tone="critical"] {
+    --effect-color: var(--gem-text);
+}
+.squad-cat-effects [data-tone="fire"] {
+    --effect-color: light-dark(#ae540c, #f8a052);
+}
+.squad-cat-effect-icon {
+    min-inline-size: 1rem;
+    color: color-mix(in srgb, var(--effect-color) 65%, var(--text-muted));
+    text-align: center;
+}
+.squad-cat-effect-label {
+    color: color-mix(in srgb, var(--effect-color) 65%, var(--text-muted));
+    font-size: 0.85rem;
+    font-weight: 650;
+}
+.squad-cat-effect-value {
+    display: block;
+    margin-top: 0.2rem;
+    color: var(--effect-color);
+    font-size: 0.79rem;
+    font-weight: 650;
+}
+@container (min-width: 34rem) {
+    .squad-cat-layout {
+        grid-template-columns: 12rem minmax(0, 1fr);
+        grid-template-rows: 1fr;
+    }
+}
+.squad-cat-icon {
+    display: inline-block;
+    inline-size: 1rem;
+    block-size: 1rem;
+    vertical-align: -0.15em;
+}
+
+.squad-cat-empty {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.79rem;
+}
