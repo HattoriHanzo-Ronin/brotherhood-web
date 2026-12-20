@@ -1,5 +1,5 @@
 import { useId, useRef } from "react";
-import { NavLink, useNavigate } from "react-router";
+import { NavLink, useMatch, useNavigate } from "react-router";
 import ApiFeedback from "./api-feedback";
 import useFormSubmission from "../hooks/use-form-submission";
 import USER_ROLE from "../config/auth/user-role";
@@ -19,8 +19,11 @@ export default function SettingsMenu() {
         SETTINGS: { path: settingsPath, label: settingsLabel },
         ADMIN_USERS: { path: usersPath, label: usersLabel },
         ADMIN_LOGS: { path: logsPath, label: logsLabel },
-        CAT_VS_ZOMBIES: { path: catalogPath }
+        CAT_VS_ZOMBIES: { path: catalogPath },
+        SQUAD_CATS: { path: squadPath }
     } = NAVIGATION_ROUTES;
+
+    const isSquadPage = useMatch(squadPath) !== null;
 
     if (isRestoringSession) {
         return null;
@@ -52,7 +55,7 @@ export default function SettingsMenu() {
         setAdministrationMode(!isAdministrationMode);
         closeMenu();
         if (!isAdministrationMode) {
-            void navigate(catalogPath);
+            void navigate(isSquadPage ? squadPath : catalogPath);
         }
     }
 

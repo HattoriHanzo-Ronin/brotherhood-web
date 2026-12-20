@@ -235,6 +235,43 @@
         grid-template-rows: 1fr;
     }
 }
+.squad-cat-filters {
+    --filters-inset: clamp(0.85rem, 3vw, 2rem);
+
+    position: fixed;
+    z-index: 2;
+    inset: auto var(--filters-inset) var(--filters-inset) auto;
+}
+.squad-cat-filters-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    box-shadow: 0 0.3rem 0.9rem var(--panel-shadow);
+}
+.squad-cat-filters-icon {
+    inline-size: 1rem;
+    block-size: 1rem;
+    background: currentColor;
+    clip-path: polygon(0 10%, 100% 10%, 62% 55%, 62% 87%, 38% 100%, 38% 55%);
+}
+.squad-cat-filters-toggle[data-active="true"] {
+    background: var(--surface-hover);
+    color: var(--accent);
+}
+.squad-cat-filters-panel {
+    position: fixed;
+    inset: auto var(--filters-inset) calc(var(--filters-inset) + 3rem) auto;
+    box-sizing: border-box;
+    inline-size: min(17rem, calc(100vw - 2 * var(--filters-inset)));
+    margin: 0;
+    padding: 1rem;
+    overflow: auto;
+    color: var(--text);
+    box-shadow: 0 0.5rem 1.5rem var(--panel-shadow);
+}
+.squad-cat-filters-panel:not(:popover-open) {
+    display: none;
+}
 .squad-cat-icon {
     display: inline-block;
     inline-size: 1rem;
