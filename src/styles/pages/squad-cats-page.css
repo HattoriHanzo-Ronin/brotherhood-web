@@ -325,3 +325,74 @@
     color: var(--text-muted);
     font-size: 0.79rem;
 }
+
+.squad-cat-editor {
+    max-inline-size: 50rem;
+}
+.squad-cat-editor-fields,
+.squad-cat-skills-editor,
+.squad-cat-skill-fields {
+    display: grid;
+    min-inline-size: 0;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.squad-cat-skills-editor[hidden] {
+    display: none;
+}
+.squad-cat-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+    gap: 0.85rem;
+}
+.squad-cat-skills-editor > legend {
+    margin-bottom: 0.75rem;
+    font-weight: 700;
+}
+.squad-cat-skill-fields {
+    padding: 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 0.7rem;
+}
+.squad-cat-skill-fields > button,
+.squad-cat-skills-editor > button {
+    justify-self: start;
+}
+.squad-cat-effect-editor > summary {
+    cursor: pointer;
+    font-weight: 650;
+}
+.squad-cat-effect-editor > .form-notice {
+    margin-block: 0.65rem;
+}
+.squad-cat-skills-toggle {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+.squad-cat-effect-group {
+    display: grid;
+    min-inline-size: 0;
+    align-content: start;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+    background: var(--surface-inset);
+}
+.squad-cat-effect-group > legend {
+    padding-inline: 0.35rem;
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.squad-cat-admin-actions,
+.squad-cat-editor {
+    margin-bottom: 1rem;
+}
+.squad-cat-footer {
+    margin-block-start: auto;
+}
