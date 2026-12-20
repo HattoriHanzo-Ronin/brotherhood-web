@@ -67,6 +67,12 @@
         grid-template-rows: 1fr;
     }
 }
+.character-portrait {
+    display: block;
+    inline-size: 100%;
+    block-size: clamp(7.25rem, 33cqi, 9.5rem);
+    object-fit: contain;
+}
 .character-card h2 {
     margin: 0 0.65rem;
     font-size: clamp(1.05rem, 3.8cqi, 1.3rem);

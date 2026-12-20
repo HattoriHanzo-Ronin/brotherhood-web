@@ -7,6 +7,7 @@ import CharacterEditor from "../components/character-editor";
 import { useOperationContext } from "../components/operation-provider";
 import SOCKET_ENTITY from "../config/socket/socket-entity";
 import type { Gift } from "../types/cat-vs-zombies/gift";
+import DEFAULT_CHARACTER_IMAGE from "../config/cat-vs-zombies/default-character-image";
 import USER_ROLE from "../config/auth/user-role";
 import useApiList from "../hooks/use-api-list";
 import useFormSubmission from "../hooks/use-form-submission";
@@ -16,7 +17,8 @@ import type {
     CharacterCardProps,
     CharacterCatalogProps,
     CharacterDeleteFormProps,
-    CharacterDeleteTarget
+    CharacterDeleteTarget,
+    CharacterPortraitProps
 } from "../types/cat-vs-zombies/character-catalog";
 import type ApiUtils from "../utils/api-utils";
 import UiUtils from "../utils/ui-utils";
@@ -33,9 +35,43 @@ function getGifts(api: ApiUtils) {
 function getCharacterName({ name }: CharacterListItem): string {
     return name;
 }
+function CharacterPortrait(props: CharacterPortraitProps) {
+    const { id, name } = props;
+    const { executeApiRequest } = useOperationContext();
+    const [imageUrl, setImageUrl] = useState<string | null>(null);
+
+    useEffect(() => {
+        let active = true;
+        let objectUrl: string | undefined;
+        void executeApiRequest((api) => api.getCharacterImage({ id })).then((result) => {
+            if (active && result.success) {
+                objectUrl = URL.createObjectURL(result.data);
+                setImageUrl(objectUrl);
+            }
+        });
+
+        return () => {
+            active = false;
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+            }
+        };
+    }, [executeApiRequest, id]);
+
+    return (
+        <img
+            className="character-portrait"
+            src={imageUrl ?? DEFAULT_CHARACTER_IMAGE}
+            alt={imageUrl ? name : ""}
+            decoding="async"
+            onError={imageUrl ? () => setImageUrl(null) : undefined}
+        />
+    );
+}
 function CharacterCard(props: CharacterCardProps) {
     const {
-        character: { name: characterName, gifts },
+        character: { id, name: characterName, gifts },
+        imageVersion,
         management
     } = props;
 
@@ -43,6 +79,7 @@ function CharacterCard(props: CharacterCardProps) {
         <li className="character-card">
             <div className="character-card-layout">
                 <div className="character-card-heading">
+                    <CharacterPortrait id={id} name={characterName} key={imageVersion} />
                     <h2>{characterName}</h2>
                 </div>
                 <div className="character-card-content">
@@ -146,6 +183,7 @@ function CharacterCatalog(props: CharacterCatalogProps) {
     const [action, setAction] = useState<CharacterAction | null>(null);
     const [notice, setNotice] = useState<string>("");
     const [characters, setCharacters] = useState<readonly CharacterListItem[]>([]);
+    const [imageVersions, setImageVersions] = useState<Partial<Record<string, number>>>({});
     const isBusy = isDeleting || !!action;
     const hasAdminRole = user?.roles.includes(USER_ROLE.admin) ?? false;
 
@@ -181,7 +219,7 @@ function CharacterCatalog(props: CharacterCatalogProps) {
         setNotice("");
         setAction(selection);
     }
-    function saveCharacter({ character }: CharacterSaveResult) {
+    function saveCharacter({ character, imageId }: CharacterSaveResult) {
         if (character) {
             updateItems((items) => {
                 const previous = items.find(({ id }) => id === character.id);
@@ -190,7 +228,14 @@ function CharacterCatalog(props: CharacterCatalogProps) {
                 return updated.toSorted((left, right) => left.name.localeCompare(right.name));
             });
             const message = action?.kind === "edit" ? "Personaje actualizado." : "Personaje añadido.";
-            setNotice(message);
+            setNotice(imageId ? `${message} Imagen guardada.` : message);
+        }
+
+        if (imageId) {
+            setImageVersions((current) => ({ ...current, [imageId]: (current[imageId] ?? 0) + 1 }));
+            if (!character) {
+                setNotice("Imagen guardada.");
+            }
         }
 
         setAction(null);
@@ -298,6 +343,7 @@ function CharacterCatalog(props: CharacterCatalogProps) {
                                 <CharacterCard
                                     key={character.id}
                                     character={character}
+                                    imageVersion={imageVersions[character.id] ?? 0}
                                     management={
                                         canManage
                                             ? {

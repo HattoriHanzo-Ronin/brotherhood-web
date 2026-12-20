@@ -1,6 +1,8 @@
 import type { ApiErrorResponse } from "../api/api-response";
 import type { Character, CharacterListItem } from "./character";
 
+export type CharacterPortraitProps = Pick<Character, "id" | "name">;
+
 export type CharacterAction =
     { readonly kind: "create" | "delete" } | { readonly kind: "edit"; readonly character?: Character };
 export type CharacterDeleteTarget = Pick<Character, "id"> & Partial<Pick<Character, "name">>;
@@ -22,5 +24,6 @@ type CharacterCardManagement = {
 
 export type CharacterCardProps = {
     readonly character: CharacterListItem;
+    readonly imageVersion: number;
     readonly management?: CharacterCardManagement;
 };
