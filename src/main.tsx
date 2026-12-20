@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import App from "./App";
+import AppContextProvider from "./components/app-context-provider";
 import OperationProvider from "./components/operation-provider";
 import ThemeProvider from "./components/theme-provider";
 import ROUTER_BASE_PATH from "./config/navigation/router-base-path";
@@ -19,7 +20,9 @@ createRoot(ROOT_ELEMENT).render(
         <BrowserRouter basename={ROUTER_BASE_PATH}>
             <ThemeProvider>
                 <OperationProvider>
-                    <App />
+                    <AppContextProvider>
+                        <App />
+                    </AppContextProvider>
                 </OperationProvider>
             </ThemeProvider>
         </BrowserRouter>
