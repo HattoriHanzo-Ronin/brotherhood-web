@@ -1,5 +1,6 @@
 /* eslint eqeqeq: ["warn", "always", { "null": "ignore" }] */
 
+import { useEffect } from "react";
 import type { SquadCatCalculationRequest, SquadCatCalculationResult } from "../types/squad-cats/squad-cat-calculation";
 import { useAppContext } from "./app-context-provider";
 import SQUAD_CAT_EFFECTS from "../config/squad-cats/squad-cat-effects";
@@ -155,17 +156,31 @@ export default function SquadCatCard(props: SquadCatCardProps) {
     } = props;
     const { id, name, rarity, skills, skins } = cat;
     const { costs, label: rarityLabel } = SQUAD_CAT_RARITIES[rarity];
-    const { catStars, setCatStars } = useAppContext();
+    const { catStars, equippedSkins, setCatStars, setCatSkin } = useAppContext();
     const stars = catStars[id] ?? 0;
+    const selectedSkinId = equippedSkins[id] ?? null;
+    const selectedSkin = skins.find(({ id: currentId }) => currentId === selectedSkinId) ?? null;
     const { attackMultiplier, power } = SQUAD_CAT_STARS[stars];
-    const { stats } = calculateSquadCat({ cat, stars, skin: null });
+    const { stats } = calculateSquadCat({ cat, stars, skin: selectedSkin });
+
+    useEffect(() => {
+        if (selectedSkinId && !selectedSkin) {
+            setCatSkin({ id, skinId: null });
+        }
+    }, [id, selectedSkinId, selectedSkin, setCatSkin]);
 
     return (
         <li className="squad-cat-card" data-rarity={rarity}>
             <div className="squad-cat-layout">
                 <div className="squad-cat-heading">
                     <div className="squad-cat-visual">
-                        <SquadCatPortrait id={id} name={name} imageVersion={imageVersion} />
+                        <SquadCatPortrait
+                            key={selectedSkin?.id ?? id}
+                            id={selectedSkin?.id ?? id}
+                            name={selectedSkin?.name ?? name}
+                            imageVersion={selectedSkin ? (skinImageVersions[selectedSkin.id] ?? 0) : imageVersion}
+                            kind={selectedSkin ? "skin" : "cat"}
+                        />
                         <div className="squad-cat-stars" role="group" aria-label={`Estrellas de ${name}`}>
                             {STAR_LEVELS.map(function renderStar(level) {
                                 return (
@@ -194,7 +209,8 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                     <div className="squad-cat-stat-panel">
                         <dl className="squad-cat-stats" aria-live="polite">
                             {SQUAD_CAT_STATS.map(function renderStat({ field, label, icon, integer, percent }) {
-                                const { total } = stats[field];
+                                const { base, skinBonus, total } = stats[field];
+                                const displayedBase = integer ? Math.round(base) : base;
                                 const displayedTotal = integer ? Math.round(total) : total;
                                 return (
                                     <div key={field} data-stat={field}>
@@ -209,6 +225,16 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                                                 {formatNumber(displayedTotal)}
                                                 {percent ? " %" : ""}
                                             </span>
+                                            {selectedSkin && field === "attack" && (
+                                                <span className="squad-cat-stat-breakdown">
+                                                    <span>
+                                                        Base: <span>{formatNumber(displayedBase)}</span>
+                                                    </span>
+                                                    <span>
+                                                        Skin: <span>+{formatNumber(skinBonus)}</span>
+                                                    </span>
+                                                </span>
+                                            )}
                                         </dd>
                                     </div>
                                 );
@@ -230,25 +256,57 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                         return <SquadCatSkill key={skill.id} skill={skill} stars={stars} />;
                     })}
                     {!skills.length && <p className="squad-cat-empty">Sin habilidades registradas.</p>}
-                    <section className="squad-cat-skins">
-                        <h3>Skins</h3>
-                        {skins.length ? (
-                            <ul className="squad-cat-skin-list">
-                                {skins.map(function renderSkin(skin) {
-                                    const { id: skinId, name: skinName, attack_percentage } = skin;
-                                    return (
-                                        <li className="squad-cat-skin" key={skinId}>
-                                            <SquadCatPortrait
-                                                id={skinId}
-                                                name={skinName}
-                                                imageVersion={skinImageVersions[skinId] ?? 0}
-                                                kind="skin"
-                                            />
-                                            <div>
-                                                <strong>{skinName}</strong>
-                                                <span className="squad-cat-skin-bonus">
-                                                    +{formatNumber(attack_percentage)} % de ataque
-                                                </span>
+                    {(skins.length > 0 || canManage) && (
+                        <section className="squad-cat-skins">
+                            <div className="squad-cat-skins-heading">
+                                <h3>Skins</h3>
+                                {selectedSkin && (
+                                    <button
+                                        className="squad-cat-skin-reset"
+                                        type="button"
+                                        aria-label={`Quitar skin de ${name}`}
+                                        title="Quitar skin equipada"
+                                        onClick={() => setCatSkin({ id, skinId: null })}
+                                    >
+                                        <svg
+                                            viewBox="0 0 16 16"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="1.7"
+                                            strokeLinecap="round"
+                                            aria-hidden="true"
+                                        >
+                                            <path d="m4 4 8 8m0-8-8 8" />
+                                        </svg>
+                                    </button>
+                                )}
+                            </div>
+                            {skins.length > 0 ? (
+                                <ul className="squad-cat-skin-list" aria-label={`Skins de ${name}`}>
+                                    {skins.map(function renderSkin(skin) {
+                                        const { id: skinId, name: skinName, attack_percentage } = skin;
+                                        return (
+                                            <li className="squad-cat-skin" key={skinId}>
+                                                <button
+                                                    className="squad-cat-skin-option"
+                                                    type="button"
+                                                    aria-label={`Skin ${skinName}`}
+                                                    aria-pressed={selectedSkin?.id === skinId}
+                                                    onClick={() => setCatSkin({ id, skinId })}
+                                                >
+                                                    <SquadCatPortrait
+                                                        id={skinId}
+                                                        name={skinName}
+                                                        imageVersion={skinImageVersions[skinId] ?? 0}
+                                                        kind="skin"
+                                                    />
+                                                    <span>
+                                                        <strong>{skinName}</strong>
+                                                        <span className="squad-cat-skin-bonus">
+                                                            +{formatNumber(attack_percentage)} % de ataque
+                                                        </span>
+                                                    </span>
+                                                </button>
                                                 {canManage && (
                                                     <div className="squad-cat-skin-actions">
                                                         <button
@@ -271,25 +329,25 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                                                         </button>
                                                     </div>
                                                 )}
-                                            </div>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        ) : (
-                            <p className="squad-cat-empty">Sin skins registradas.</p>
-                        )}
-                        {canManage && (
-                            <button
-                                className="form-action-secondary"
-                                type="button"
-                                disabled={disabled}
-                                onClick={onAddSkin}
-                            >
-                                Añadir skin
-                            </button>
-                        )}
-                    </section>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            ) : (
+                                <p className="squad-cat-empty">Sin skins registradas.</p>
+                            )}
+                            {canManage && (
+                                <button
+                                    className="form-action-secondary"
+                                    type="button"
+                                    disabled={disabled}
+                                    onClick={onAddSkin}
+                                >
+                                    Añadir skin
+                                </button>
+                            )}
+                        </section>
+                    )}
                     {canManage && (
                         <div className="form-actions squad-cat-footer">
                             <button
