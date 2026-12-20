@@ -1,6 +1,6 @@
 import type INTERACTION_FILTER from "../../config/cat-vs-zombies/interaction-filter";
 import type { ApiErrorResponse } from "../api/api-response";
-import type { Character, CharacterListItem, InteractionResponse } from "./character";
+import type { Character, CharacterGift, CharacterListItem, InteractionResponse } from "./character";
 
 export type CharacterPortraitProps = Pick<Character, "id" | "name">;
 export type InteractionDateField = keyof Omit<InteractionResponse, "character_id">;
@@ -44,4 +44,8 @@ export type CharacterCardProps = {
     readonly interactionStatus?: CharacterInteractionStatus;
     readonly onInteractionSaved?: (response: InteractionResponse) => void;
     readonly management?: CharacterCardManagement;
+};
+
+export type CharacterGiftsProps = {
+    readonly gifts: readonly CharacterGift[];
 };
