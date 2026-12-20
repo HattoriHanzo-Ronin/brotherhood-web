@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useOperationContext } from "../components/operation-provider";
 import type { ApiResponse } from "../types/api/api-response";
 import type { SocketEntity, SocketSignal } from "../types/socket/socket-session";
@@ -9,6 +9,7 @@ export default function useApiList<T>(entity: SocketEntity | null, request: ApiO
     const [result, setResult] = useState<ApiResponse<T[]> | null>(null);
     const reload = useRef<(() => void) | null>(null);
     const mutationRevision = useRef(0);
+    const appliedVersion = useRef<string | undefined>(undefined);
 
     useEffect(
         function subscribeToList() {
@@ -20,7 +21,7 @@ export default function useApiList<T>(entity: SocketEntity | null, request: ApiO
             let active = true;
             let loading = false;
             let queued = false;
-            let version: string | undefined;
+            appliedVersion.current = undefined;
 
             async function load() {
                 loading = true;
@@ -32,7 +33,7 @@ export default function useApiList<T>(entity: SocketEntity | null, request: ApiO
 
                 loading = false;
                 if (revision === mutationRevision.current) {
-                    version = response.success ? response.version : undefined;
+                    appliedVersion.current = response.success ? response.version : undefined;
                     setResult(response);
                 }
 
@@ -43,7 +44,7 @@ export default function useApiList<T>(entity: SocketEntity | null, request: ApiO
             }
 
             function onChange(signal?: SocketSignal) {
-                if (signal && "version" in signal && signal.version === version) {
+                if (signal && "version" in signal && signal.version === appliedVersion.current) {
                     return;
                 }
 
@@ -72,15 +73,20 @@ export default function useApiList<T>(entity: SocketEntity | null, request: ApiO
 
     function updateItems(update: (items: T[]) => T[]) {
         mutationRevision.current++;
+        appliedVersion.current = undefined;
         setResult((current) => {
             if (!current?.success) {
                 return current;
             }
 
-            return { ...current, data: update(current.data) };
+            return { ...current, data: update(current.data), version: undefined };
         });
         reload.current?.();
     }
 
-    return { result, updateItems };
+    const refreshItems = useCallback(() => {
+        reload.current?.();
+    }, []);
+
+    return { result, updateItems, refreshItems };
 }
