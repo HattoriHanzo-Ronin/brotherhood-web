@@ -184,3 +184,4 @@
 - **Character images:** Cookie-aware WebP image loading and upload, a local fallback portrait, object URL cleanup and partial-save upload retries; up to 5 MiB.
 - **Daily interactions:** Register daily conversations and gifts, track separate completion states and roll the current day over at UTC midnight; no character sockets.
 - **Town filtering:** Combine name, daily interaction and available gift-type filters; clear unavailable gift selections and sort gifts by gems then gold, with missing costs treated as zero; display groups of four with centered arrows and active pagination dots.
+- **Squad catalog:** CVZ-only squad cat listing with rarity filters, shared name search, API portraits, rarity borders, colored base statistics and skill effects, plus nested skin names, attack bonuses and images; no standalone skin catalog or squad sockets.

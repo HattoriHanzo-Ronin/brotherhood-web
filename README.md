@@ -6,12 +6,13 @@
 [![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution, personal account settings, same-origin WebSocket notifications, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog, character administration with shared gifts, WebP character images and daily town interactions.
+Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution, personal account settings, same-origin WebSocket notifications, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog, character administration with shared gifts, WebP character images, daily town interactions and the CVZ-only squad cat catalog with skills and nested skins.
 
 ```mermaid
 flowchart LR
     User[User] --> App[Brotherhood Web]
     App --> Town[CVZ-only town character catalog]
+    App --> Cats[CVZ-only squad cat catalog and skins]
     App --> NotFound[Not-found page]
     App --> Login[Sign in]
     App --> Account[Personal account settings]
@@ -25,7 +26,7 @@ flowchart LR
 
 The repository provides a common foundation for the Brotherhood web interface. Routed pages share navigation, theme colors and layout, while components, configuration, types and styles are organized by responsibility.
 
-The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog, character administration with shared gifts, WebP character images and daily town interactions. The root route redirects to the town catalog; only accounts with the CVZ role can fetch and view its characters.
+The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog, character administration with shared gifts, WebP character images, daily town interactions and the CVZ-only squad cat catalog with skills and nested skins. The root route redirects to the town catalog; only accounts with the CVZ role can fetch and view its characters.
 
 ## Features
 
@@ -54,6 +55,7 @@ The current version establishes the themed shell, shared API/form infrastructure
 | Shared gifts        | Select existing gifts, create or edit shared definitions and assign character-specific points                                           |
 | Character images    | WebP portraits, local fallback, raw image uploads and retries after partial saves                                                       |
 | Daily interactions  | Record conversations and gifts separately, show their dates and reset completion at UTC midnight                                        |
+| Squad catalog       | CVZ-only squad cats, rarity filters, shared name search, WebP portraits, base statistics, skills and nested skins                       |
 | Town filtering      | Combined name, daily interaction and available gift filters; gifts ordered by cost                                                      |
 
 The interface is in Spanish. The main navigation opens “Personajes del pueblo”.
@@ -70,6 +72,8 @@ flowchart TD
     Session -->|Yes| Home
     Home --> CVZ{CVZ role?}
     CVZ -->|Yes| Characters[Load characters and search names]
+    CVZ -->|Yes| Cats[Read squad cats, skills and nested skins]
+    Cats --> CatFilters[Combine name search and rarity filter]
     Characters -->|Outside administration mode| Interact[Record today conversation or gift]
     Characters -->|ADMIN and administration mode| Manage[Manage characters and shared gifts]
     CVZ -->|No| Denied[Show sign-in message without fetching characters]
@@ -89,15 +93,16 @@ flowchart TD
     Logout --> Guest
 ```
 
-| Route             | Screen                                                        |
-| ----------------- | ------------------------------------------------------------- |
-| `/`               | Redirect to `/cat-vs-zombies`                                 |
-| `/cat-vs-zombies` | Town character catalog; data restricted to CVZ accounts       |
-| `/login`          | Credential form; authenticated users return to the town route |
-| `/settings`       | Authenticated account settings                                |
-| `/admin/users`    | User administration, restricted to the ADMIN role             |
-| `/admin/logs`     | Log inspection, requiring both the ADMIN role and ADMIN scope |
-| Other paths       | Page not found with a return link                             |
+| Route                        | Screen                                                        |
+| ---------------------------- | ------------------------------------------------------------- |
+| `/`                          | Redirect to `/cat-vs-zombies`                                 |
+| `/cat-vs-zombies`            | Town character catalog; data restricted to CVZ accounts       |
+| `/cat-vs-zombies/squad-cats` | Squad cat catalog; data restricted to CVZ accounts            |
+| `/login`                     | Credential form; authenticated users return to the town route |
+| `/settings`                  | Authenticated account settings                                |
+| `/admin/users`               | User administration, restricted to the ADMIN role             |
+| `/admin/logs`                | Log inspection, requiring both the ADMIN role and ADMIN scope |
+| Other paths                  | Page not found with a return link                             |
 
 `OperationProvider` restores the cookie session at startup. The root redirects to `/cat-vs-zombies`, which waits for restoration and fetches its list only for accounts with the CVZ role. Guests and accounts without CVZ see “Debes iniciar sesión para ver el contenido.” without a character request. `ProtectedRoute` requires authentication for `/settings`, the ADMIN role for `/admin/users`, and both the ADMIN role and ADMIN scope for `/admin/logs`. Guests entering those protected routes go to `/login`; accounts missing the required role/scope return to the town route.
 
@@ -122,25 +127,26 @@ flowchart TD
     Theme --> Preference[matchMedia and useSyncExternalStore]
 ```
 
-| Layer                      | Responsibility                                                                                           |
-| -------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `src/main.tsx`             | Mount React, compose the router and providers, and load shell and form styles                            |
-| `src/App.tsx`              | Define routes, apply the theme to the shell and compose the navigation layout                            |
-| `src/components`           | Provide navigation, providers, route guards, name search, user editing, password inputs and API feedback |
-| `src/config/navigation`    | Centralize route paths, labels and the router base path                                                  |
-| `src/pages`                | Render the town catalog, login, account settings, administrative users, logs and not-found screens       |
-| `src/hooks`                | Manage shared form submission state and API list loading/refresh                                         |
-| `src/utils`                | Implement HTTP/WebSocket transport, session management and form helpers                                  |
-| `src/types/api`            | Define request, response and feedback contracts                                                          |
-| `src/types/auth`           | Define session, dependency and route-guard contracts                                                     |
-| `src/types/operation`      | Define shared authentication and API execution contracts                                                 |
-| `src/types/users`          | Define account updates, linked user records and user editor contracts                                    |
-| `src/types/search`         | Define generic search inputs and filtered-result callbacks                                               |
-| `src/types/cat-vs-zombies` | Define characters, shared gifts, relation inputs, editor props and nullable interaction metadata         |
-| `src/types/logs`           | Define log records, pages, filters, cached requests and view state                                       |
-| `src/types/socket`         | Define socket sessions, subscriptions, messages and lifecycle dependencies                               |
-| `src/types/theme`          | Define the theme mode and context contract                                                               |
-| `src/styles`               | Organize static styles by layout, component and page                                                     |
+| Layer                      | Responsibility                                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `src/main.tsx`             | Mount React, compose the router and providers, and load shell and form styles                             |
+| `src/App.tsx`              | Define routes, apply the theme to the shell and compose the navigation layout                             |
+| `src/components`           | Provide navigation, providers, route guards, name search, user editing, password inputs and API feedback  |
+| `src/config/navigation`    | Centralize route paths, labels and the router base path                                                   |
+| `src/pages`                | Render town and squad catalogs, login, account settings, administrative users, logs and not-found screens |
+| `src/hooks`                | Manage shared form submission state and API list loading/refresh                                          |
+| `src/utils`                | Implement HTTP/WebSocket transport, session management and form helpers                                   |
+| `src/types/api`            | Define request, response and feedback contracts                                                           |
+| `src/types/auth`           | Define session, dependency and route-guard contracts                                                      |
+| `src/types/operation`      | Define shared authentication and API execution contracts                                                  |
+| `src/types/users`          | Define account updates, linked user records and user editor contracts                                     |
+| `src/types/search`         | Define generic search inputs and filtered-result callbacks                                                |
+| `src/types/cat-vs-zombies` | Define characters, shared gifts, relation inputs, editor props and nullable interaction metadata          |
+| `src/types/squad-cats`     | Define cats, skills, nested skins, image requests and catalog presentation props                          |
+| `src/types/logs`           | Define log records, pages, filters, cached requests and view state                                        |
+| `src/types/socket`         | Define socket sessions, subscriptions, messages and lifecycle dependencies                                |
+| `src/types/theme`          | Define the theme mode and context contract                                                                |
+| `src/styles`               | Organize static styles by layout, component and page                                                      |
 
 ### System theme
 
@@ -193,6 +199,9 @@ Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_
 | `PUT`    | `/town-characters/:id/image`        | Upload raw WebP bytes with an empty 204 success response                                |
 | `PATCH`  | `/town-characters/:id/interactions` | Record the signed-in CVZ account’s conversation and/or gift date                        |
 | `GET`    | `/town-characters`                  | Read CVZ characters, gifts and nullable per-user interaction metadata                   |
+| `GET`    | `/squad-cats`                       | Read CVZ cats with base statistics, skills and nested skins                             |
+| `GET`    | `/squad-cats/:id/image`             | Read the main cat WebP image as a Blob                                                  |
+| `GET`    | `/squad-cat-skins/:id/image`        | Read a skin WebP image using its own ID                                                 |
 | `GET`    | `/logs`                             | List available log dates in UTC                                                         |
 | `GET`    | `/logs?date=...&page=...&level=...` | Read a log page with optional page/level and conditional ETag caching                   |
 | `POST`   | `/socket-sessions`                  | Allocate a notification session                                                         |
@@ -325,6 +334,16 @@ The floating filter menu combines today's conversation state, today's gift state
 
 Each character's gifts are sorted by gems ascending, then gold ascending, treating missing costs as zero. Sorting preserves the API arrays. Cards show up to four gifts per group in two columns. Left/right arrows are centered beside the gifts; filled and unfilled dots below indicate the current group and allow direct navigation. Controls appear only when another group exists, and the page falls back to the last available group when gifts are removed. Empty characters retain their explicit message. These display controls do not change the add/edit form's gift selections.
 
+### Squad cat catalog
+
+`/cat-vs-zombies/squad-cats` shares the game navigation with the town page. Only accounts with the CVZ role request `GET /squad-cats`; guests and accounts missing that role see the sign-in message. The list starts over HTTP independently of socket readiness and combines shared name search with a rarity filter. Empty and failed responses use the existing status and API feedback components.
+
+Cards display the API base attack, attack speed, critical chance, range and skills. Skill effects appear in two columns, with their associated durations and maximum values kept together. Damage multipliers use one decimal in the presentation. Rarity sets the border and subtle shadow; portraits load from `GET /squad-cats/:id/image`, using the local WebP fallback on failure and releasing object URLs on cleanup. The Vite development and preview proxies forward the same-origin squad endpoints alongside existing API routes.
+
+The direct `GET /squad-cats` array includes `skills` and nested `skins`; the nested skins omit `cat_id`. Cards display each skin's name and attack percentage, retaining explicit zero bonuses, and request its image through `GET /squad-cat-skins/:id/image` using the skin's own ID. Empty skill/skin arrays have explicit messages. Skin images share the portrait fallback and object URL cleanup. CVZ accounts use the nested data without requesting the independent administrative skin catalog.
+
+This stage displays base values and skin metadata only; listed bonuses do not change the base attack. Cat and skin administration, star controls, skin selection, equipment, squad selection and power output belong to later stages. Switching administration mode while viewing this catalog keeps the current game page.
+
 ### Shared name search
 
 `NameSearch` owns its query, filters the supplied complete list and publishes the resulting items through a state callback. It performs trimmed substring matching after removing accents and normalizing case. The component renders its search button and popover into the navigation target, focuses the input when opened and offers an explicit clear button that restores all results and refocuses the input. Incoming list updates are filtered using the current query. Search resets when its page unmounts.
@@ -366,7 +385,7 @@ Configure the Vite development and preview proxy target in `.env`:
 API_BROTHERHOOD_TARGET=http://127.0.0.1:3000
 ```
 
-Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters`, `/gifts` and their subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration, logout, account updates, user administration, log inspection, town administration, shared gifts and socket sessions.
+Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters`, `/gifts`, `/squad-cats`, `/squad-cat-skins` and their subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration, logout, account updates, user administration, log inspection, town administration, shared gifts, squad cats, skin images and socket sessions.
 
 They also proxy `/events/` with WebSocket support and `changeOrigin: true`.
 
@@ -381,7 +400,7 @@ pnpm preview
 
 The build checks TypeScript and generates the static application in `dist/`. The preview command serves that build locally for inspection.
 
-For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters`, `/gifts` and their subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. Forward `/events/:id` as a WebSocket connection with HTTP/1.1 and the `Upgrade` and `Connection` headers. HTTPS deployments require wss on the browser-facing connection. Apply the same upgrade support to any outer reverse proxy. The static build does not provide these production proxies. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
+For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters`, `/gifts`, `/squad-cats`, `/squad-cat-skins` and their subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. Forward `/events/:id` as a WebSocket connection with HTTP/1.1 and the `Upgrade` and `Connection` headers. HTTPS deployments require wss on the browser-facing connection. Apply the same upgrade support to any outer reverse proxy. The static build does not provide these production proxies. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
 
 ## Quality checks
 
@@ -405,6 +424,8 @@ Character-image checks verify raw file bytes/MIME, encoded image paths, Blob rea
 
 Daily-interaction checks cover encoded request paths and partial date bodies, CVZ access, per-action completion/error feedback, administration-mode suppression, local update/revalidation, user isolation and UTC rollover/re-arming without polling.
 
+Squad-catalog checks cover CVZ access, immediate HTTP loading, combined search/rarity filters, base values, effect durations and maxima, zero values and one-decimal damage presentation. Nested-skin checks verify skin-specific image IDs, decimal and zero bonuses, empty arrays, WebP fallback, object URL cleanup, ignored late responses, responsive layouts and development/preview proxy forwarding. The read-only catalog does not load the standalone administrative skin list or send skin mutations.
+
 ## Project structure
 
 ```text
@@ -425,12 +446,16 @@ brotherhood-web/
 |   |   |-- password-input.tsx
 |   |   |-- protected-route.tsx
 |   |   |-- settings-menu.tsx
+|   |   |-- squad-cat-card.tsx
+|   |   |-- squad-cat-icon.tsx
+|   |   |-- squad-cat-portrait.tsx
 |   |   |-- theme-provider.tsx
 |   |   `-- user-editor.tsx
 |   |-- config/
 |   |   |-- auth/
 |   |   |-- logs/
 |   |   |-- socket/
+|   |   |-- squad-cats/
 |   |   `-- navigation/
 |   |       |-- navigation-routes.ts
 |   |       `-- router-base-path.ts
@@ -443,6 +468,7 @@ brotherhood-web/
 |   |   |-- cat-vs-zombies-page.tsx
 |   |   |-- login-page.tsx
 |   |   |-- settings-page.tsx
+|   |   |-- squad-cats-page.tsx
 |   |   `-- not-found-page.tsx
 |   |-- styles/
 |   |   |-- app/
@@ -457,6 +483,7 @@ brotherhood-web/
 |   |   |-- operation/
 |   |   |-- search/
 |   |   |-- socket/
+|   |   |-- squad-cats/
 |   |   |-- theme/
 |   |   |   `-- theme-context.ts
 |   |   `-- users/
@@ -516,11 +543,13 @@ brotherhood-web/
 - **Image-specific transport:** Blob reads and raw WebP writes reuse the same-origin client with a longer timeout.
 - **Preserved partial saves:** failed image uploads retain saved details and allow upload-only retry.
 
+- **Read-only squad catalog:** CVZ reads include nested skills and skins; each skin image uses its own ID, without requesting the administrative skin list or adding notification entities.
+
 - **UTC daily state:** conversation and gift completion are independent and compared against the UTC day; only the API validates submitted dates.
 
 ## Scope and verification notes
 
-- The implemented routes are the town catalog, root redirect, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion and shared-gift creation/editing are included. WebP character portraits and image uploads are included. Daily conversations/gifts are included. Advanced filters, global gift deletion, standalone gift-association actions and the battle-cat catalog remain outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and battle-cat sockets are not introduced.
+- The implemented routes are the town and squad cat catalogs, root redirect, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion and shared-gift creation/editing are included. WebP character portraits and image uploads are included. Daily conversations/gifts are included. Global gift deletion and standalone gift-association actions remain outside this version. The squad-cat catalog is included; its administration and simulation controls remain outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and squad-cat sockets are not introduced.
 - The system theme controls the shared shell, header, backgrounds and catalog cards. The former collection placeholder and its stylesheet have been removed.
 - The build generates static assets. Production hosting and server deployment are separate responsibilities.
 
