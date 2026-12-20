@@ -78,7 +78,7 @@ test("Phantom with one star and a 10% skin retains precision and displays 103 at
     const skin = { id: "skin", name: "Amber", attack_percentage: 10 };
     const {
         stats: { attack }
-    } = calculateSquadCat({ cat, stars: 1, skin });
+    } = calculateSquadCat({ cat, stars: 1, skin, equipment: null });
     assert.ok(Math.abs(attack.base - 93.8) < 1e-10);
     assert.equal(attack.skinBonus, 9);
     assert.ok(Math.abs(attack.total - 102.8) < 1e-10);
@@ -90,11 +90,15 @@ test("skin percentages come from the selected record, preserving zero and fracti
     const cat = makeCat("Phantom", { attack: 67 });
     const skin = { id: "skin", name: "Amber", attack_percentage: 12.5 };
     const before = JSON.parse(JSON.stringify(skin));
-    const { stats } = calculateSquadCat({ cat, stars: 0, skin });
+    const { stats } = calculateSquadCat({ cat, stars: 0, skin, equipment: null });
     assert.equal(stats.attack.skinBonus, 8);
     assert.equal(stats.attack.total, 75);
-    assert.equal(calculateSquadCat({ cat, stars: 0, skin: { ...skin, attack_percentage: 0 } }).stats.attack.total, 67);
-    assert.equal(calculateSquadCat({ cat, stars: 0, skin: null }).stats.attack.skinBonus, 0);
+    assert.equal(
+        calculateSquadCat({ cat, stars: 0, skin: { ...skin, attack_percentage: 0 }, equipment: null }).stats.attack
+            .total,
+        67
+    );
+    assert.equal(calculateSquadCat({ cat, stars: 0, skin: null, equipment: null }).stats.attack.skinBonus, 0);
     assert.deepEqual(skin, before);
 });
 
@@ -108,11 +112,54 @@ test("stars scale only attack and leave cadence, critical chance and range uncha
         [4, 320],
         [5, 400]
     ]) {
-        const { stats } = calculateSquadCat({ cat, stars, skin: null });
+        const { stats } = calculateSquadCat({ cat, stars, skin: null, equipment: null });
         assert.ok(Math.abs(stats.attack.total - expected) < 1e-10);
         assert.equal(stats.attack_speed.total, 2);
         assert.equal(stats.critical_chance.total, 20);
         assert.equal(stats.attack_range.total, 100);
         assert.equal(stats.attack.equipmentBonus, 0);
     }
+});
+
+test("percentage equipment applies after the truncated API skin bonus and to base cadence", () => {
+    const cat = makeCat("Phantom", { attack: 67, attack_speed: 1.76 });
+    const original = JSON.parse(JSON.stringify(cat));
+    const skin = { id: "skin", name: "Amber", attack_percentage: 12.5 };
+    const { stats } = calculateSquadCat({
+        cat,
+        stars: 1,
+        skin,
+        equipment: { attackPercent: 269, attackSpeedPercent: 166.2 }
+    });
+    assert.ok(Math.abs(stats.attack.base - 93.8) < 1e-10);
+    assert.equal(stats.attack.skinBonus, 11);
+    assert.ok(Math.abs(stats.attack.equipmentBonus - 281.912) < 1e-10);
+    assert.ok(Math.abs(stats.attack.total - 386.712) < 1e-10);
+    assert.ok(Math.abs(stats.attack_speed.equipmentBonus - 2.92512) < 1e-10);
+    assert.ok(Math.abs(stats.attack_speed.total - 4.68512) < 1e-10);
+    assert.equal(stats.critical_chance.total, 20);
+    assert.equal(stats.attack_range.total, 100);
+    assert.deepEqual(cat, original);
+});
+
+test("zero equipment retains skin calculations and zero attack/cadence remain finite", () => {
+    const cat = makeCat("Cat", { attack: 0, attack_speed: 0 });
+    const { stats } = calculateSquadCat({
+        cat,
+        stars: 5,
+        skin: { id: "skin", name: "Zero", attack_percentage: 0 },
+        equipment: { attackPercent: 269, attackSpeedPercent: 166.2 }
+    });
+    assert.equal(stats.attack.total, 0);
+    assert.equal(stats.attack_speed.total, 0);
+    const normal = makeCat("Cat");
+    assert.deepEqual(
+        calculateSquadCat({
+            cat: normal,
+            stars: 1,
+            skin: null,
+            equipment: { attackPercent: 0, attackSpeedPercent: 0 }
+        }),
+        calculateSquadCat({ cat: normal, stars: 1, skin: null, equipment: null })
+    );
 });
