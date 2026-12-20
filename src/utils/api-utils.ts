@@ -4,7 +4,8 @@ import type {
     Character,
     CharacterListItem,
     CreateCharacterRequest,
-    UpdateCharacterRequest
+    UpdateCharacterRequest,
+    SaveCharacterImageRequest
 } from "../types/cat-vs-zombies/character";
 import type { CreateGiftRequest, Gift, GiftsResponse, UpdateGiftRequest } from "../types/cat-vs-zombies/gift";
 import type { CachedLogPageRequest } from "../types/logs/cached-log-page-request";
@@ -240,6 +241,32 @@ export default class ApiUtils {
      */
     updateGift({ id, ...body }: UpdateGiftRequest): Promise<ApiResponse<Gift>> {
         return this.request({ path: `/gifts/${encodeURIComponent(id)}`, method: "PATCH", body });
+    }
+
+    /**
+     * Returns the public image of a town character
+     *
+     * @param {string} params.id Character identifier
+     * @returns {Promise<ApiResponse<Blob>>} Stored image
+     */
+    getCharacterImage({ id }: Pick<Character, "id">): Promise<ApiResponse<Blob>> {
+        return this.request({ path: `/town-characters/${encodeURIComponent(id)}/image`, binary: true });
+    }
+
+    /**
+     * Saves a WebP image for a town character
+     *
+     * @param {string} params.id Character identifier
+     * @param {File} params.file Image to store
+     * @returns {Promise<ApiResponse<void>>} Image save result
+     */
+    saveCharacterImage({ id, file }: SaveCharacterImageRequest): Promise<ApiResponse<void>> {
+        return this.request({
+            path: `/town-characters/${encodeURIComponent(id)}/image`,
+            method: "PUT",
+            file,
+            empty: true
+        });
     }
 
     /**
