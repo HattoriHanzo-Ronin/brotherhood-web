@@ -373,7 +373,12 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                                                     type="button"
                                                     aria-label={`Skin ${skinName}`}
                                                     aria-pressed={selectedSkin?.id === skinId}
-                                                    onClick={() => setCatSkin({ id, skinId })}
+                                                    onClick={() => {
+                                                        setCatSkin({
+                                                            id,
+                                                            skinId: selectedSkin?.id === skinId ? null : skinId
+                                                        });
+                                                    }}
                                                 >
                                                     <SquadCatPortrait
                                                         id={skinId}
