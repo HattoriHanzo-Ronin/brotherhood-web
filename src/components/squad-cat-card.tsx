@@ -1,0 +1,156 @@
+/* eslint eqeqeq: ["warn", "always", { "null": "ignore" }] */
+
+import SQUAD_CAT_EFFECTS from "../config/squad-cats/squad-cat-effects";
+import SQUAD_CAT_RARITIES from "../config/squad-cats/squad-cat-rarities";
+import SQUAD_CAT_STARS from "../config/squad-cats/squad-cat-stars";
+import SQUAD_CAT_STATS from "../config/squad-cats/squad-cat-stats";
+import type {
+    SquadCatCardProps,
+    SquadCatEffectDisplay,
+    SquadCatSkillPresentationRequest,
+    SquadCatSkillProps
+} from "../types/squad-cats/squad-cat-presentation";
+import SquadCatIcon from "./squad-cat-icon";
+import SquadCatPortrait from "./squad-cat-portrait";
+
+const NUMBER_FORMAT = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
+const DAMAGE_MULTIPLIER_FORMAT = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function formatNumber(value: number): string {
+    return NUMBER_FORMAT.format(value);
+}
+
+function formatDuration(value: number): string {
+    return value === 0 ? "Instantáneo" : `${formatNumber(value)} s`;
+}
+
+function formatSkillPercentage(value: number, stars: number): string {
+    const scaled = value * SQUAD_CAT_STARS[stars].power;
+    return formatNumber(stars > 0 ? Math.round(scaled) : scaled);
+}
+
+function getSkillEffects({ skill, stars }: SquadCatSkillPresentationRequest): SquadCatEffectDisplay[] {
+    const { power } = SQUAD_CAT_STARS[stars];
+    const attached = new Set(
+        SQUAD_CAT_EFFECTS.flatMap(function getAttached({ field, duration, maximum }) {
+            const fields = maximum ? [maximum] : [];
+            if (duration && (skill[field] != null || (maximum && skill[maximum] != null))) {
+                fields.push(duration);
+            }
+
+            return fields;
+        })
+    );
+    return SQUAD_CAT_EFFECTS.flatMap(function describeEffect({ field, label, icon, tone, unit, duration, maximum }) {
+        const value = skill[field];
+        if (attached.has(field) || (value == null && (!maximum || skill[maximum] == null))) {
+            return [];
+        }
+
+        let text = "";
+        if (value != null) {
+            text =
+                unit === "duration"
+                    ? formatDuration(value)
+                    : unit === "percent"
+                      ? `${formatSkillPercentage(value, stars)} %`
+                      : `${DAMAGE_MULTIPLIER_FORMAT.format(Math.round((value * power + Number.EPSILON) * 10) / 10)}× el ataque`;
+        }
+
+        if (duration && skill[duration] != null) {
+            text += `${text ? " · " : ""}${formatDuration(skill[duration])}`;
+        }
+
+        if (maximum && skill[maximum] != null) {
+            text += `${text ? " · " : ""}Máximo: ${formatSkillPercentage(skill[maximum], stars)} %`;
+        }
+
+        return [{ field, label, icon, tone, text }];
+    });
+}
+function SquadCatSkill(props: SquadCatSkillProps) {
+    const { skill, stars } = props;
+    const { name, cooldown } = skill;
+    const { cooldownReduction } = SQUAD_CAT_STARS[stars];
+    const effects = getSkillEffects({ skill, stars });
+    return (
+        <section className="squad-cat-skill">
+            <div className="squad-cat-skill-heading">
+                <h3>{name}</h3>
+                <span className="squad-cat-cooldown">
+                    <SquadCatIcon name="clock" /> Enfriamiento: {formatNumber(cooldown * (1 - cooldownReduction))} s
+                </span>
+            </div>
+            {effects.length > 0 && (
+                <ul className="squad-cat-effects">
+                    {effects.map(function renderEffect({ field, label, icon, tone, text }) {
+                        return (
+                            <li key={field} data-tone={tone}>
+                                <span className="squad-cat-effect-icon" aria-hidden="true">
+                                    <SquadCatIcon name={icon} />
+                                </span>
+                                <span>
+                                    <strong className="squad-cat-effect-label">{label}</strong>
+                                    <span className="squad-cat-effect-value">{text}</span>
+                                </span>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </section>
+    );
+}
+
+export default function SquadCatCard(props: SquadCatCardProps) {
+    const { cat, imageVersion } = props;
+    const { id, name, rarity, skills } = cat;
+    const { label: rarityLabel } = SQUAD_CAT_RARITIES[rarity];
+
+    return (
+        <li className="squad-cat-card" data-rarity={rarity}>
+            <div className="squad-cat-layout">
+                <div className="squad-cat-heading">
+                    <div className="squad-cat-visual">
+                        <SquadCatPortrait id={id} name={name} imageVersion={imageVersion} />
+                    </div>
+                    <div className="squad-cat-identity">
+                        <h2>{name}</h2>
+                        <span className="squad-cat-rarity">{rarityLabel}</span>
+                    </div>
+                </div>
+                <div className="squad-cat-content">
+                    <div className="squad-cat-stat-panel">
+                        <dl className="squad-cat-stats" aria-live="polite">
+                            {SQUAD_CAT_STATS.map(function renderStat({ field, label, icon, integer, percent }) {
+                                const value = cat[field];
+                                const displayedTotal = integer ? Math.round(value) : value;
+                                return (
+                                    <div key={field} data-stat={field}>
+                                        <dt>
+                                            <span aria-hidden="true">
+                                                <SquadCatIcon name={icon} />
+                                            </span>{" "}
+                                            {label}
+                                        </dt>
+                                        <dd>
+                                            <span className="squad-cat-stat-total">
+                                                {formatNumber(displayedTotal)}
+                                                {percent ? " %" : ""}
+                                            </span>
+                                        </dd>
+                                    </div>
+                                );
+                            })}
+                        </dl>
+                    </div>
+
+                    {skills.map(function renderSkill(skill) {
+                        return <SquadCatSkill key={skill.id} skill={skill} stars={0} />;
+                    })}
+                    {!skills.length && <p className="squad-cat-empty">Sin habilidades registradas.</p>}
+                </div>
+            </div>
+        </li>
+    );
+}
