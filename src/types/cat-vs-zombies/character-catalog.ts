@@ -1,3 +1,4 @@
+import type INTERACTION_FILTER from "../../config/cat-vs-zombies/interaction-filter";
 import type { ApiErrorResponse } from "../api/api-response";
 import type { Character, CharacterListItem, InteractionResponse } from "./character";
 
@@ -11,7 +12,20 @@ export type CharacterCatalogProps = {
     readonly canInteract: boolean;
     readonly canManage: boolean;
 };
+
+export type InteractionFilter = (typeof INTERACTION_FILTER)[keyof typeof INTERACTION_FILTER];
+export type CharacterInteractionFilters = {
+    readonly conversation: InteractionFilter;
+    readonly gift: InteractionFilter;
+    readonly giftName: string;
+};
 export type CharacterInteractionStatus = { readonly talked: boolean; readonly gifted: boolean };
+export type CharacterFiltersMenuProps = {
+    readonly filters: CharacterInteractionFilters;
+    readonly giftNames: readonly string[];
+    readonly canInteract: boolean;
+    readonly onChange: (filters: CharacterInteractionFilters) => void;
+};
 export type CharacterDeleteFormProps = {
     readonly error: ApiErrorResponse | null;
     readonly isDeleting: boolean;
