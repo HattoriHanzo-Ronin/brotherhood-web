@@ -6,7 +6,7 @@
 [![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution, personal account settings, same-origin WebSocket notifications, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog and character administration with shared gifts.
+Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution, personal account settings, same-origin WebSocket notifications, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog, character administration with shared gifts and WebP character images.
 
 ```mermaid
 flowchart LR
@@ -25,33 +25,34 @@ flowchart LR
 
 The repository provides a common foundation for the Brotherhood web interface. Routed pages share navigation, theme colors and layout, while components, configuration, types and styles are organized by responsibility.
 
-The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog and character administration with shared gifts. The root route redirects to the town catalog; only accounts with the CVZ role can fetch and view its characters.
+The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog, character administration with shared gifts and WebP character images. The root route redirects to the town catalog; only accounts with the CVZ role can fetch and view its characters.
 
 ## Features
 
-| Area                | Capabilities                                                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Theme               | Follow the system light/dark preference and react to preference changes while the page is open                                     |
-| Appearance          | Separate light and dark WebP backgrounds, shared color variables and a Brotherhood favicon                                         |
-| Navigation          | Sticky shared header, active town catalog link and browser history through React Router                                            |
-| Routing             | Town catalog, root redirect, login, account settings, administrative users, logs and not-found routes                              |
-| Layout              | Responsive spacing, system fonts and visible keyboard focus                                                                        |
-| Tooling             | Strict TypeScript, ESLint, Prettier, Vite development server and production build                                                  |
-| HTTP transport      | Injected fetch client, typed JSON/empty responses, same-origin cookies, request timeout, ETag revalidation and normalized failures |
-| Form feedback       | Shared submission state, field error rendering, text value extraction and form styles                                              |
-| Authentication      | Cookie-based login, session restoration, renewal and logout                                                                        |
-| Access control      | Reusable role/scope guard and account-scoped administration mode                                                                   |
-| Password fields     | Accessible show/hide control shared by credential inputs                                                                           |
-| Account settings    | Update the current username and password with shared API feedback and session synchronization                                      |
-| Notifications       | Same-origin users channel for ADMIN, plus shared-gift notifications for ADMIN and CVZ                                              |
-| List infrastructure | Immediate HTTP loading, optional socket signals, Data-Version checks and mutation-safe refresh                                     |
-| User administration | Scope-filtered listing, creation, editing, deletion and permission controls                                                        |
-| Name search         | Reusable header search with case/accent-insensitive matching and a clear control                                                   |
-| Linked accounts     | Select an existing main account by name and display main/secondary account names                                                   |
-| Log inspection      | Full ADMIN access, UTC dates, severity filters, pagination, details and conditional refresh                                        |
-| Town catalog        | CVZ-only character listing, gifts, friendship points, costs and shared name search                                                 |
-| Town administration | Create, edit and delete characters in administration mode with both ADMIN and CVZ roles                                            |
-| Shared gifts        | Select existing gifts, create or edit shared definitions and assign character-specific points                                      |
+| Area                | Capabilities                                                                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Theme               | Follow the system light/dark preference and react to preference changes while the page is open                                          |
+| Appearance          | Separate light and dark WebP backgrounds, shared color variables and a Brotherhood favicon                                              |
+| Navigation          | Sticky shared header, active town catalog link and browser history through React Router                                                 |
+| Routing             | Town catalog, root redirect, login, account settings, administrative users, logs and not-found routes                                   |
+| Layout              | Responsive spacing, system fonts and visible keyboard focus                                                                             |
+| Tooling             | Strict TypeScript, ESLint, Prettier, Vite development server and production build                                                       |
+| HTTP transport      | Injected fetch client, typed JSON/blob/empty responses, same-origin cookies, request timeout, ETag revalidation and normalized failures |
+| Form feedback       | Shared submission state, field error rendering, text value extraction and form styles                                                   |
+| Authentication      | Cookie-based login, session restoration, renewal and logout                                                                             |
+| Access control      | Reusable role/scope guard and account-scoped administration mode                                                                        |
+| Password fields     | Accessible show/hide control shared by credential inputs                                                                                |
+| Account settings    | Update the current username and password with shared API feedback and session synchronization                                           |
+| Notifications       | Same-origin users channel for ADMIN, plus shared-gift notifications for ADMIN and CVZ                                                   |
+| List infrastructure | Immediate HTTP loading, optional socket signals, Data-Version checks and mutation-safe refresh                                          |
+| User administration | Scope-filtered listing, creation, editing, deletion and permission controls                                                             |
+| Name search         | Reusable header search with case/accent-insensitive matching and a clear control                                                        |
+| Linked accounts     | Select an existing main account by name and display main/secondary account names                                                        |
+| Log inspection      | Full ADMIN access, UTC dates, severity filters, pagination, details and conditional refresh                                             |
+| Town catalog        | CVZ-only character listing, gifts, friendship points, costs and shared name search                                                      |
+| Town administration | Create, edit and delete characters in administration mode with both ADMIN and CVZ roles                                                 |
+| Shared gifts        | Select existing gifts, create or edit shared definitions and assign character-specific points                                           |
+| Character images    | WebP portraits, local fallback, raw image uploads and retries after partial saves                                                       |
 
 The interface is in Spanish. The main navigation opens “Personajes del pueblo”.
 
@@ -152,20 +153,20 @@ Shell CSS variables define the colors and select the corresponding WebP backgrou
 
 ### HTTP transport and errors
 
-`ApiUtils` receives a `fetch` dependency through its constructor, defaulting to the browser implementation. Its typed request overloads support JSON results and explicitly empty successful responses.
+`ApiUtils` receives a `fetch` dependency through its constructor, defaulting to the browser implementation. Its typed request overloads support JSON results, binary Blob reads and explicitly empty successful responses.
 
 ```mermaid
 flowchart LR
     Caller[Request caller] --> Client[ApiUtils request]
     Client --> Fetch[Injected fetch]
     Fetch --> Result{HTTP result}
-    Result --> Success[Typed JSON or empty success]
+    Result --> Success[Typed JSON, Blob or empty success]
     Result --> Failure[Normalized error with available status and details]
 ```
 
-Requests use relative same-origin paths, `credentials: "same-origin"`, `cache: "no-store"` and a 10-second timeout. JSON bodies are serialized with the corresponding content type. JSON successes retain optional `Data-Version` and `ETag` headers. A supplied cached success with an ETag adds `If-None-Match`. On HTTP 304, the transport reuses its cached data and keeps the previous version/ETag when the response omits those headers; new response metadata replaces them when present. A 304 without cached data follows the normal failure path.
+Requests use relative same-origin paths, `credentials: "same-origin"`, `cache: "no-store"` and a 10-second timeout for JSON requests. Image reads/uploads use a 60-second timeout. JSON bodies are serialized with the corresponding content type. Image uploads send the original file as the raw body with its MIME type; they do not use multipart data or JSON conversion. JSON successes retain optional `Data-Version` and `ETag` headers. A supplied cached success with an ETag adds `If-None-Match`. On HTTP 304, the transport reuses its cached data and keeps the previous version/ETag when the response omits those headers; new response metadata replaces them when present. A 304 without cached data follows the normal failure path.
 
-Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_ERROR`; unreadable successful JSON responses become `RESPONSE_READ_ERROR`. API-provided error codes, messages and field details are preserved, with the HTTP status attached.
+Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_ERROR`; unreadable successful JSON or Blob responses become `RESPONSE_READ_ERROR`. API-provided error codes, messages and field details are preserved, with the HTTP status attached.
 
 `ApiUtils` exposes typed domain methods through its private HTTP transport:
 
@@ -185,6 +186,8 @@ Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_
 | `GET`    | `/gifts`                            | Read the shared gift catalog, requiring ADMIN and CVZ                                   |
 | `POST`   | `/gifts`                            | Create a shared gift name and optional costs                                            |
 | `PATCH`  | `/gifts/:id`                        | Partially update a shared gift name/costs                                               |
+| `GET`    | `/town-characters/:id/image`        | Read a public character image as a Blob                                                 |
+| `PUT`    | `/town-characters/:id/image`        | Upload raw WebP bytes with an empty 204 success response                                |
 | `GET`    | `/town-characters`                  | Read CVZ characters, gifts and nullable per-user interaction metadata                   |
 | `GET`    | `/logs`                             | List available log dates in UTC                                                         |
 | `GET`    | `/logs?date=...&page=...&level=...` | Read a log page with optional page/level and conditional ETag caching                   |
@@ -274,7 +277,7 @@ The in-memory cache is keyed by account ID, date, page and level. Revisited page
 
 `/cat-vs-zombies` is the main page and replaces the initial collection placeholder. The page waits for session restoration and enables `GET /town-characters` only when the user has the CVZ role. ADMIN without CVZ does not fetch the catalog, including when administration mode is enabled. Account-keyed catalog state resets on account changes.
 
-Each card shows the character name and its gifts, including friendship points and non-null gem/gold costs. Characters without gifts have an explicit empty message. The response contract preserves nullable interaction dates for later functionality; this stage does not display daily interaction controls or portraits. Administration mode exposes character editing/deletion only for accounts with both ADMIN and CVZ. Data and API errors are used directly without client schema validation or a bundled sample catalog.
+Each card shows the character name and its gifts, including friendship points and non-null gem/gold costs. Characters without gifts have an explicit empty message. The response contract preserves nullable interaction dates for later functionality; the cards display WebP portraits with a local fallback, while daily interaction controls remain for a later stage. Administration mode exposes character editing/deletion only for accounts with both ADMIN and CVZ. Data and API errors are used directly without client schema validation or a bundled sample catalog.
 
 The page reuses the shared navigation search and displays loading, API failure, empty-list and no-match states. Cards use two columns from 37rem and one column on smaller screens. A single character or search result retains one of the two column widths instead of stretching across the row. The wider layout retains its side margins and gaps.
 
@@ -290,7 +293,17 @@ On wide screens, the shared gift form appears beside the character form with ali
 
 Gift saves are independent of character saves: a gift already saved in the catalog remains there if character editing is cancelled or later fails. The interface explains that separation and retains failed form values and API errors for retry. Removing a selection does not delete the shared gift. Validation, duplicate checks and authorization remain in the API; character requests contain only `{ gift_id, friendship_points }` associations rather than nested gift definitions.
 
-Gift notices invalidate the shared catalog when their version differs from the last applied HTTP snapshot. Pending notices queue another read during an in-flight request. Successful local saves also refresh without waiting for a notice; optimistic data has no snapshot version until the next complete HTTP response. Reconnection acknowledgements force a gift refresh. Changed applied gift versions refresh the loaded characters. No character/relation socket is introduced. This screen uses the existing full-selection character update; standalone association actions, global gift deletion and image management are outside this change.
+Gift notices invalidate the shared catalog when their version differs from the last applied HTTP snapshot. Pending notices queue another read during an in-flight request. Successful local saves also refresh without waiting for a notice; optimistic data has no snapshot version until the next complete HTTP response. Reconnection acknowledgements force a gift refresh. Changed applied gift versions refresh the loaded characters. No character/relation socket is introduced. This screen uses the existing full-selection character update; standalone association actions and global gift deletion are outside this change.
+
+### Character portraits and image uploads
+
+Character cards request `GET /town-characters/:id/image` through the same-origin client and display the returned Blob using an object URL. The local `default-char.webp` is shown while loading and when the image is unavailable, the request fails or decoding fails. Its URL follows Vite's `BASE_URL`. The portrait effect ignores late responses after cleanup and revokes each created object URL when the portrait unmounts or reloads.
+
+The existing add/edit form includes an optional file selector for WebP images, with the API's 5 MiB limit displayed beside it. Image writes require both ADMIN and CVZ and the existing administration-mode controls; public image access does not make the catalog public. Format, size and image-content validation remain in the API. The frontend does not convert other formats.
+
+A save writes changed character details first, then uploads the selected file using the returned ID. An image-only edit skips the details request, including editing by a known UUID when the list is unavailable. Successful uploads return 204 without JSON parsing and increment that character's portrait version so the card reloads its image.
+
+If details succeed but the upload fails, the form retains the saved character and locks its detail fields. The user can retry or replace the selected image without repeating creation/update, or finish without an image while preserving the saved details. The current shared-gift selection, independent gift editor, versioned cache and responsive columns remain part of the same form workflow.
 
 ### Shared name search
 
@@ -368,12 +381,15 @@ This version has no automated test suite. The available checks cover lint rules,
 
 Focused shared-gift checks verify the versioned JSON snapshot, string versions above JavaScript’s safe integer range, duplicate-version suppression, queued notices during reads, stale-response rejection after local mutations and forced refresh after reconnect. Browser fixtures cover independent gift saves, character-specific points, API error retention, dual-role permissions and responsive form/selection grids. The shared list-hook regression checks also pass.
 
+Character-image checks verify raw file bytes/MIME, encoded image paths, Blob reads, empty 204 responses and image-specific timeouts. Browser fixtures cover default/missing/invalid-image fallbacks, object URL cleanup, image-only and create-then-upload flows, partial-save retries/replacement/finish, known-ID uploads and shared-gift integration.
+
 ## Project structure
 
 ```text
 brotherhood-web/
 |-- public/assets/
 |   |-- dark-background.webp
+|   |-- default-char.webp
 |   |-- favicon.webp
 |   `-- light-background.webp
 |-- src/
@@ -475,9 +491,12 @@ brotherhood-web/
 
 - **Responsive editing:** character and shared-gift forms sit side by side when space permits, while gift selections adapt to the character form’s available width.
 
+- **Image-specific transport:** Blob reads and raw WebP writes reuse the same-origin client with a longer timeout.
+- **Preserved partial saves:** failed image uploads retain saved details and allow upload-only retry.
+
 ## Scope and verification notes
 
-- The implemented routes are the town catalog, root redirect, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion and shared-gift creation/editing are included. Portraits, daily interactions, advanced filters, global gift deletion, standalone relation actions and the battle-cat catalog are outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and battle-cat sockets are not introduced.
+- The implemented routes are the town catalog, root redirect, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion and shared-gift creation/editing are included. WebP character portraits and image uploads are included. Daily interactions, advanced filters, global gift deletion, standalone relation actions and the battle-cat catalog are outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and battle-cat sockets are not introduced.
 - The system theme controls the shared shell, header, backgrounds and catalog cards. The former collection placeholder and its stylesheet have been removed.
 - The build generates static assets. Production hosting and server deployment are separate responsibilities.
 
