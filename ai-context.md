@@ -174,8 +174,10 @@
 - **API communication:** Typed same-origin HTTP transport, normalized API errors and shared form submission feedback.
 - **Authentication:** Cookie-based login, session restoration and renewal, logout, role/scope guards and account-scoped administration mode.
 - **Account settings:** Change the current username and password through the authenticated account settings screen.
-- **WebSocket notifications:** Same-origin WebSocket sessions with subscription acknowledgements, renewal, reconnection and users-only notifications; list loading starts immediately.
+- **WebSocket notifications:** Same-origin WebSocket sessions with subscription acknowledgements, renewal, reconnection, ADMIN users notifications and ADMIN+CVZ shared-gift notifications; list loading starts immediately.
 - **User administration:** Administrative user creation, editing and deletion, scoped permissions, three-column listing and shared name search with a clear control.
 - **Linked accounts:** Select existing main accounts by username, send their IDs and display main/secondary account names from the full available user list.
 - **Log inspection:** Full ADMIN role and scope access to UTC log dates, severity filters, pagination and owner-specific conditional ETag caching.
 - **Town catalog:** CVZ-only town character listing with gifts, costs and shared name search; missing roles never fetch the restricted list.
+- **Shared gifts:** Select existing gifts and create/edit shared names and costs independently inside the character workflow; versioned gift snapshots and socket notices refresh the affected HTTP lists without numeric version conversion.
+- **Town administration:** Create, edit and delete characters with both ADMIN and CVZ in administration mode; gift selections contain IDs and character-specific points.
