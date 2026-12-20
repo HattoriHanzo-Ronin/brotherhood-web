@@ -30,33 +30,34 @@ The current version establishes the themed shell, shared API/form infrastructure
 
 ## Features
 
-| Area                | Capabilities                                                                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Theme               | Follow the system light/dark preference and react to preference changes while the page is open                                          |
-| Appearance          | Separate light and dark WebP backgrounds, shared color variables and a Brotherhood favicon                                              |
-| Navigation          | Sticky shared header, active town catalog link and browser history through React Router                                                 |
-| Routing             | Town catalog, root redirect, login, account settings, administrative users, logs and not-found routes                                   |
-| Layout              | Responsive spacing, system fonts and visible keyboard focus                                                                             |
-| Tooling             | Strict TypeScript, ESLint, Prettier, Vite development server and production build                                                       |
-| HTTP transport      | Injected fetch client, typed JSON/blob/empty responses, same-origin cookies, request timeout, ETag revalidation and normalized failures |
-| Form feedback       | Shared submission state, field error rendering, text value extraction and form styles                                                   |
-| Authentication      | Cookie-based login, session restoration, renewal and logout                                                                             |
-| Access control      | Reusable role/scope guard and account-scoped administration mode                                                                        |
-| Password fields     | Accessible show/hide control shared by credential inputs                                                                                |
-| Account settings    | Update the current username and password with shared API feedback and session synchronization                                           |
-| Notifications       | Same-origin users channel for ADMIN, plus shared-gift notifications for ADMIN and CVZ                                                   |
-| List infrastructure | Immediate HTTP loading, optional socket signals, Data-Version checks and mutation-safe refresh                                          |
-| User administration | Scope-filtered listing, creation, editing, deletion and permission controls                                                             |
-| Name search         | Reusable header search with case/accent-insensitive matching and a clear control                                                        |
-| Linked accounts     | Select an existing main account by name and display main/secondary account names                                                        |
-| Log inspection      | Full ADMIN access, UTC dates, severity filters, pagination, details and conditional refresh                                             |
-| Town catalog        | CVZ-only character listing, gifts, friendship points, costs and shared name search                                                      |
-| Town administration | Create, edit and delete characters in administration mode with both ADMIN and CVZ roles                                                 |
-| Shared gifts        | Select existing gifts, create or edit shared definitions and assign character-specific points                                           |
-| Character images    | WebP portraits, local fallback, raw image uploads and retries after partial saves                                                       |
-| Daily interactions  | Record conversations and gifts separately, show their dates and reset completion at UTC midnight                                        |
-| Squad catalog       | CVZ-only squad cats, rarity filters, shared name search, WebP portraits, base statistics, skills and nested skins                       |
-| Town filtering      | Combined name, daily interaction and available gift filters; gifts ordered by cost                                                      |
+| Area                 | Capabilities                                                                                                                            |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Theme                | Follow the system light/dark preference and react to preference changes while the page is open                                          |
+| Appearance           | Separate light and dark WebP backgrounds, shared color variables and a Brotherhood favicon                                              |
+| Navigation           | Sticky shared header, active town catalog link and browser history through React Router                                                 |
+| Routing              | Town catalog, root redirect, login, account settings, administrative users, logs and not-found routes                                   |
+| Layout               | Responsive spacing, system fonts and visible keyboard focus                                                                             |
+| Tooling              | Strict TypeScript, ESLint, Prettier, Vite development server and production build                                                       |
+| HTTP transport       | Injected fetch client, typed JSON/blob/empty responses, same-origin cookies, request timeout, ETag revalidation and normalized failures |
+| Form feedback        | Shared submission state, field error rendering, text value extraction and form styles                                                   |
+| Authentication       | Cookie-based login, session restoration, renewal and logout                                                                             |
+| Access control       | Reusable role/scope guard and account-scoped administration mode                                                                        |
+| Password fields      | Accessible show/hide control shared by credential inputs                                                                                |
+| Account settings     | Update the current username and password with shared API feedback and session synchronization                                           |
+| Notifications        | Same-origin users channel for ADMIN, plus shared-gift notifications for ADMIN and CVZ                                                   |
+| List infrastructure  | Immediate HTTP loading, optional socket signals, Data-Version checks and mutation-safe refresh                                          |
+| User administration  | Scope-filtered listing, creation, editing, deletion and permission controls                                                             |
+| Name search          | Reusable header search with case/accent-insensitive matching and a clear control                                                        |
+| Linked accounts      | Select an existing main account by name and display main/secondary account names                                                        |
+| Log inspection       | Full ADMIN access, UTC dates, severity filters, pagination, details and conditional refresh                                             |
+| Town catalog         | CVZ-only character listing, gifts, friendship points, costs and shared name search                                                      |
+| Town administration  | Create, edit and delete characters in administration mode with both ADMIN and CVZ roles                                                 |
+| Shared gifts         | Select existing gifts, create or edit shared definitions and assign character-specific points                                           |
+| Character images     | WebP portraits, local fallback, raw image uploads and retries after partial saves                                                       |
+| Daily interactions   | Record conversations and gifts separately, show their dates and reset completion at UTC midnight                                        |
+| Squad administration | Create/edit/delete cats and complete skills; independently create/edit/delete skins and upload their WebP images                        |
+| Squad catalog        | CVZ-only squad cats, rarity filters, shared name search, WebP portraits, base statistics, skills and nested skins                       |
+| Town filtering       | Combined name, daily interaction and available gift filters; gifts ordered by cost                                                      |
 
 The interface is in Spanish. The main navigation opens “Personajes del pueblo”.
 
@@ -202,6 +203,14 @@ Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_
 | `GET`    | `/squad-cats`                       | Read CVZ cats with base statistics, skills and nested skins                             |
 | `GET`    | `/squad-cats/:id/image`             | Read the main cat WebP image as a Blob                                                  |
 | `GET`    | `/squad-cat-skins/:id/image`        | Read a skin WebP image using its own ID                                                 |
+| `POST`   | `/squad-cats`                       | Create a cat and its complete skills                                                    |
+| `PATCH`  | `/squad-cats/:id`                   | Update cat fields and optionally replace all skills                                     |
+| `DELETE` | `/squad-cats/:id`                   | Delete the cat, skills and skins                                                        |
+| `PUT`    | `/squad-cats/:id/image`             | Upload raw WebP bytes with an empty 204 response                                        |
+| `POST`   | `/squad-cat-skins`                  | Create an independent skin owned by an existing cat                                     |
+| `PATCH`  | `/squad-cat-skins/:id`              | Update only the skin name or attack percentage                                          |
+| `DELETE` | `/squad-cat-skins/:id`              | Delete one skin and its image                                                           |
+| `PUT`    | `/squad-cat-skins/:id/image`        | Upload the skin image using the skin ID                                                 |
 | `GET`    | `/logs`                             | List available log dates in UTC                                                         |
 | `GET`    | `/logs?date=...&page=...&level=...` | Read a log page with optional page/level and conditional ETag caching                   |
 | `POST`   | `/socket-sessions`                  | Allocate a notification session                                                         |
@@ -342,7 +351,19 @@ Cards display the API base attack, attack speed, critical chance, range and skil
 
 The direct `GET /squad-cats` array includes `skills` and nested `skins`; the nested skins omit `cat_id`. Cards display each skin's name and attack percentage, retaining explicit zero bonuses, and request its image through `GET /squad-cat-skins/:id/image` using the skin's own ID. Empty skill/skin arrays have explicit messages. Skin images share the portrait fallback and object URL cleanup. CVZ accounts use the nested data without requesting the independent administrative skin catalog.
 
-This stage displays base values and skin metadata only; listed bonuses do not change the base attack. Cat and skin administration, star controls, skin selection, equipment, squad selection and power output belong to later stages. Switching administration mode while viewing this catalog keeps the current game page.
+The catalog displays base values and skin metadata; listed bonuses do not change the base attack. Interactive skin selection, star controls, equipment, squad selection and power output belong to later stages. Switching administration mode while viewing this catalog keeps the current game page.
+
+### Squad cat and skin administration
+
+Administration controls require both ADMIN and CVZ roles and enabled administration mode. ADMIN alone and scope values do not substitute for either role. The plus button creates cats; existing cats can be edited or deleted. When the character list fails, eligible managers can update a cat by UUID without requesting a nonexistent detail endpoint.
+
+The cat form submits changed fields only. Sending skills replaces the complete collection, preserving unchanged skills and all their supported effects; an empty collection removes them. Optional effects omitted from a submitted skill are removed, while explicit zero values are retained. Skills use stable row keys independent of editable names. Shared API feedback keeps field errors and drafts for retry, and validation remains in the API.
+
+Each cat exposes separate skin creation and each nested skin has edit/delete controls. Creation sends the existing cat's ID, skin name and attack percentage to `/squad-cat-skins`; updates send only changed name/percentage fields and preserve the owner. Skin saves never submit the cat's skills or modify base attack. These controls use the nested data already available in the catalog rather than loading an additional standalone skin list. Mutation responses update the owning cat's nested skins and trigger HTTP revalidation.
+
+Cat and skin images are optional raw WebP uploads of up to 5 MiB. Metadata is saved first, and a skin upload uses the skin ID returned by its creation. Image-only changes skip JSON mutations. If metadata succeeds but image upload fails, the form locks the saved fields and offers upload-only retry or finishing without an image. Successful uploads reload only the corresponding portrait. JSON and empty 204 responses use the existing transport.
+
+Deletion confirmations distinguish a cat with all its skills, skins and images from a single skin with its image. Missing-record responses refresh the list and close stale editors. Existing search, rarity filtering, session isolation and HTTP-only squad synchronization remain in use.
 
 ### Shared name search
 
@@ -447,6 +468,8 @@ brotherhood-web/
 |   |   |-- protected-route.tsx
 |   |   |-- settings-menu.tsx
 |   |   |-- squad-cat-card.tsx
+|   |   |-- squad-cat-editor.tsx
+|   |   |-- squad-cat-skin-editor.tsx
 |   |   |-- squad-cat-icon.tsx
 |   |   |-- squad-cat-portrait.tsx
 |   |   |-- theme-provider.tsx
@@ -549,7 +572,7 @@ brotherhood-web/
 
 ## Scope and verification notes
 
-- The implemented routes are the town and squad cat catalogs, root redirect, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion and shared-gift creation/editing are included. WebP character portraits and image uploads are included. Daily conversations/gifts are included. Global gift deletion and standalone gift-association actions remain outside this version. The squad-cat catalog is included; its administration and simulation controls remain outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and squad-cat sockets are not introduced.
+- The implemented routes are the town and squad cat catalogs, root redirect, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion and shared-gift creation/editing are included. WebP character portraits and image uploads are included. Daily conversations/gifts are included. Global gift deletion and standalone gift-association actions remain outside this version. The squad-cat catalog is included; cat and skin administration are included, while simulation controls remain outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and squad-cat sockets are not introduced.
 - The system theme controls the shared shell, header, backgrounds and catalog cards. The former collection placeholder and its stylesheet have been removed.
 - The build generates static assets. Production hosting and server deployment are separate responsibilities.
 
