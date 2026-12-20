@@ -182,3 +182,4 @@
 - **Shared gifts:** Select existing gifts and create/edit shared names and costs independently inside the character workflow; versioned gift snapshots and socket notices refresh the affected HTTP lists without numeric version conversion.
 - **Town administration:** Create, edit and delete characters with both ADMIN and CVZ in administration mode; gift selections contain IDs and character-specific points.
 - **Character images:** Cookie-aware WebP image loading and upload, a local fallback portrait, object URL cleanup and partial-save upload retries; up to 5 MiB.
+- **Daily interactions:** Register daily conversations and gifts, track separate completion states and roll the current day over at UTC midnight; no character sockets.
