@@ -1,6 +1,7 @@
 /* eslint eqeqeq: ["warn", "always", { "null": "ignore" }] */
 
 import type { SquadCatCalculationRequest, SquadCatCalculationResult } from "../types/squad-cats/squad-cat-calculation";
+import { useAppContext } from "./app-context-provider";
 import SQUAD_CAT_EFFECTS from "../config/squad-cats/squad-cat-effects";
 import SQUAD_CAT_RARITIES from "../config/squad-cats/squad-cat-rarities";
 import SQUAD_CAT_STARS from "../config/squad-cats/squad-cat-stars";
@@ -15,6 +16,7 @@ import SquadCatIcon from "./squad-cat-icon";
 import SquadCatPortrait from "./squad-cat-portrait";
 
 const NUMBER_FORMAT = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
+const STAR_LEVELS = Object.freeze([1, 2, 3, 4, 5] as const);
 const DAMAGE_MULTIPLIER_FORMAT = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 function formatNumber(value: number): string {
@@ -152,7 +154,11 @@ export default function SquadCatCard(props: SquadCatCardProps) {
         onDeleteSkin
     } = props;
     const { id, name, rarity, skills, skins } = cat;
-    const { label: rarityLabel } = SQUAD_CAT_RARITIES[rarity];
+    const { costs, label: rarityLabel } = SQUAD_CAT_RARITIES[rarity];
+    const { catStars, setCatStars } = useAppContext();
+    const stars = catStars[id] ?? 0;
+    const { attackMultiplier, power } = SQUAD_CAT_STARS[stars];
+    const { stats } = calculateSquadCat({ cat, stars, skin: null });
 
     return (
         <li className="squad-cat-card" data-rarity={rarity}>
@@ -160,6 +166,24 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                 <div className="squad-cat-heading">
                     <div className="squad-cat-visual">
                         <SquadCatPortrait id={id} name={name} imageVersion={imageVersion} />
+                        <div className="squad-cat-stars" role="group" aria-label={`Estrellas de ${name}`}>
+                            {STAR_LEVELS.map(function renderStar(level) {
+                                return (
+                                    <button
+                                        key={level}
+                                        type="button"
+                                        className="squad-cat-star"
+                                        aria-label={`${level} ${level === 1 ? "estrella" : "estrellas"}`}
+                                        aria-pressed={stars === level}
+                                        data-filled={level <= stars}
+                                        title={stars === level ? "Volver a estadísticas base" : `${level} ★`}
+                                        onClick={() => setCatStars({ id, stars: stars === level ? 0 : level })}
+                                    >
+                                        <span aria-hidden="true">{level <= stars ? "★" : "☆"}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
                     <div className="squad-cat-identity">
                         <h2>{name}</h2>
@@ -170,8 +194,8 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                     <div className="squad-cat-stat-panel">
                         <dl className="squad-cat-stats" aria-live="polite">
                             {SQUAD_CAT_STATS.map(function renderStat({ field, label, icon, integer, percent }) {
-                                const value = cat[field];
-                                const displayedTotal = integer ? Math.round(value) : value;
+                                const { total } = stats[field];
+                                const displayedTotal = integer ? Math.round(total) : total;
                                 return (
                                     <div key={field} data-stat={field}>
                                         <dt>
@@ -192,8 +216,18 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                         </dl>
                     </div>
 
+                    {stars > 0 && (
+                        <p className="squad-cat-fusion">
+                            Fusión a {stars} ★: <strong>{formatNumber(costs[stars - 1])} de oro</strong>
+                        </p>
+                    )}
+                    <p className="squad-cat-tier">
+                        {stars
+                            ? `${stars} ★ · Ataque ×${formatNumber(attackMultiplier)} · Habilidad +${formatNumber((power - 1) * 100)} %`
+                            : "Estadísticas base · Selecciona estrellas para comparar"}
+                    </p>
                     {skills.map(function renderSkill(skill) {
-                        return <SquadCatSkill key={skill.id} skill={skill} stars={0} />;
+                        return <SquadCatSkill key={skill.id} skill={skill} stars={stars} />;
                     })}
                     {!skills.length && <p className="squad-cat-empty">Sin habilidades registradas.</p>}
                     <section className="squad-cat-skins">

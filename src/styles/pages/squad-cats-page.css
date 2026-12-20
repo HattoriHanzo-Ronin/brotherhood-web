@@ -409,3 +409,52 @@
 .squad-cat-skin-editor {
     max-inline-size: 40rem;
 }
+
+.squad-cat-stars {
+    display: flex;
+    justify-content: center;
+}
+
+.squad-cat-star {
+    display: grid;
+    inline-size: 2rem;
+    min-block-size: 2.5rem;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 1.8rem;
+    cursor: pointer;
+}
+
+.squad-cat-star[data-filled="true"] {
+    color: var(--warning-text);
+}
+
+.squad-cat-star:hover {
+    background: var(--surface-hover);
+    color: var(--warning-text);
+}
+
+.squad-cat-fusion,
+.squad-cat-tier {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.squad-cat-fusion strong {
+    color: var(--warning-text);
+}
+
+.squad-cat-tier {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.squad-cat-star:focus-visible {
+    outline: 2px solid var(--rarity-color);
+    outline-offset: 2px;
+}
