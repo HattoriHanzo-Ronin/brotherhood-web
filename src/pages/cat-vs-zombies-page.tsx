@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { SubmitEvent } from "react";
 import { useOutletContext } from "react-router";
 import ApiFeedback from "../components/api-feedback";
@@ -9,6 +9,7 @@ import SOCKET_ENTITY from "../config/socket/socket-entity";
 import type { Gift } from "../types/cat-vs-zombies/gift";
 import DEFAULT_CHARACTER_IMAGE from "../config/cat-vs-zombies/default-character-image";
 import USER_ROLE from "../config/auth/user-role";
+import INTERACTION_FILTER from "../config/cat-vs-zombies/interaction-filter";
 import useApiList from "../hooks/use-api-list";
 import useFormSubmission from "../hooks/use-form-submission";
 import type { CharacterListItem, CharacterSaveResult, InteractionResponse } from "../types/cat-vs-zombies/character";
@@ -18,9 +19,12 @@ import type {
     CharacterCatalogProps,
     CharacterDeleteFormProps,
     CharacterDeleteTarget,
-    CharacterPortraitProps,
+    CharacterFiltersMenuProps,
+    CharacterInteractionFilters,
     CharacterInteractionStatus,
-    InteractionDateField
+    CharacterPortraitProps,
+    InteractionDateField,
+    InteractionFilter
 } from "../types/cat-vs-zombies/character-catalog";
 import type ApiUtils from "../utils/api-utils";
 import UiUtils from "../utils/ui-utils";
@@ -56,6 +60,98 @@ function useUtcDate(): string {
 
 function getCharacterInteractionStatus({ interaction }: CharacterListItem, date: string): CharacterInteractionStatus {
     return { talked: interaction?.last_talk_date === date, gifted: interaction?.last_gift_date === date };
+}
+
+function readInteractionFilter(value: string): InteractionFilter {
+    const { ALL, DONE, PENDING } = INTERACTION_FILTER;
+    return value === DONE || value === PENDING ? value : ALL;
+}
+
+function matchesInteractionFilter(filter: InteractionFilter, isDone: boolean): boolean {
+    const { ALL, DONE } = INTERACTION_FILTER;
+    return filter === ALL || isDone === (filter === DONE);
+}
+
+function CharacterFiltersMenu(props: CharacterFiltersMenuProps) {
+    const { ALL, DONE, PENDING } = INTERACTION_FILTER;
+    const {
+        filters: { conversation, gift, giftName },
+        giftNames,
+        canInteract,
+        onChange
+    } = props;
+    const id = useId();
+
+    return (
+        <div className="character-filters">
+            <button
+                className="form-action character-filters-toggle"
+                type="button"
+                popoverTarget={id}
+                data-active={!!giftName || (canInteract && (conversation !== ALL || gift !== ALL))}
+            >
+                <span className="character-filters-icon" aria-hidden="true" />
+                Filtros
+            </button>
+            <div
+                className="character-filters-panel"
+                id={id}
+                popover="auto"
+                role="group"
+                aria-label="Filtros de personajes"
+            >
+                <div className="form-field">
+                    <label htmlFor={`${id}-gift-name`}>Tipo de regalo</label>
+                    <select
+                        id={`${id}-gift-name`}
+                        value={giftName}
+                        onChange={({ currentTarget: { value } }) => onChange({ conversation, gift, giftName: value })}
+                    >
+                        <option value="">Todos los regalos</option>
+                        {giftNames.map(function renderGiftName(name) {
+                            return (
+                                <option key={name} value={name}>
+                                    {name}
+                                </option>
+                            );
+                        })}
+                    </select>
+                </div>
+                {canInteract && (
+                    <>
+                        <div className="form-field">
+                            <label htmlFor={`${id}-conversation`}>Conversación de hoy</label>
+                            <select
+                                id={`${id}-conversation`}
+                                value={conversation}
+                                onChange={({ currentTarget: { value } }) => {
+                                    onChange({ conversation: readInteractionFilter(value), gift, giftName });
+                                }}
+                            >
+                                <option value={ALL}>Todas</option>
+                                <option value={DONE}>Registradas</option>
+                                <option value={PENDING}>Sin registrar</option>
+                            </select>
+                        </div>
+                        <div className="form-field">
+                            <label htmlFor={`${id}-gift`}>Regalo de hoy</label>
+                            <select
+                                id={`${id}-gift`}
+                                value={gift}
+                                onChange={({ currentTarget: { value } }) => {
+                                    onChange({ conversation, gift: readInteractionFilter(value), giftName });
+                                }}
+                            >
+                                <option value={ALL}>Todos</option>
+                                <option value={DONE}>Enviados</option>
+                                <option value={PENDING}>Sin enviar</option>
+                            </select>
+                        </div>
+                    </>
+                )}
+            </div>
+        </div>
+    );
 }
 
 function CharacterPortrait(props: CharacterPortraitProps) {
@@ -252,6 +348,7 @@ function CharacterDeleteForm(props: CharacterDeleteFormProps) {
 
 function CharacterCatalog(props: CharacterCatalogProps) {
     const { canInteract, canManage } = props;
+    const { ALL } = INTERACTION_FILTER;
     const today = useUtcDate();
     const searchTarget = useOutletContext<HTMLDivElement | null>();
     const { executeApiRequest, user } = useOperationContext();
@@ -263,6 +360,7 @@ function CharacterCatalog(props: CharacterCatalogProps) {
     const [action, setAction] = useState<CharacterAction | null>(null);
     const [notice, setNotice] = useState<string>("");
     const [characters, setCharacters] = useState<readonly CharacterListItem[]>([]);
+    const [filters, setFilters] = useState<CharacterInteractionFilters>({ conversation: ALL, gift: ALL, giftName: "" });
     const [imageVersions, setImageVersions] = useState<Partial<Record<string, number>>>({});
     const isBusy = isDeleting || !!action;
     const hasAdminRole = user?.roles.includes(USER_ROLE.admin) ?? false;
@@ -294,6 +392,28 @@ function CharacterCatalog(props: CharacterCatalogProps) {
             });
         });
     }
+    const { conversation, gift } = filters;
+    const matchingCharacters = characters
+        .map(function getCardStatus(character) {
+            return { character, status: canInteract ? getCharacterInteractionStatus(character, today) : undefined };
+        })
+        .filter(function matchesFilters({ status }) {
+            return (
+                !status ||
+                (matchesInteractionFilter(conversation, status.talked) && matchesInteractionFilter(gift, status.gifted))
+            );
+        });
+    const giftNames = [
+        ...new Set(matchingCharacters.flatMap(({ character: { gifts } }) => gifts.map(({ name }) => name)))
+    ].toSorted();
+    const giftName = giftNames.includes(filters.giftName) ? filters.giftName : "";
+    if (giftName !== filters.giftName) {
+        setFilters({ ...filters, giftName });
+    }
+
+    const visibleCharacters = matchingCharacters.filter(function matchesGift({ character: { gifts } }) {
+        return !giftName || gifts.some(({ name }) => name === giftName);
+    });
 
     function selectAction(selection: CharacterAction) {
         setNotice("");
@@ -424,17 +544,15 @@ function CharacterCatalog(props: CharacterCatalogProps) {
             )}
             {result?.success === false && <ApiFeedback error={result.error} />}
             {result?.success &&
-                (characters.length ? (
+                (visibleCharacters.length ? (
                     <ul className="character-grid" role="list">
-                        {characters.map(function renderCharacter(character) {
+                        {visibleCharacters.map(function renderCharacter({ character, status }) {
                             return (
                                 <CharacterCard
                                     key={character.id}
                                     character={character}
                                     imageVersion={imageVersions[character.id] ?? 0}
-                                    interactionStatus={
-                                        canInteract ? getCharacterInteractionStatus(character, today) : undefined
-                                    }
+                                    interactionStatus={status}
                                     onInteractionSaved={canInteract && !canManage ? saveInteraction : undefined}
                                     management={
                                         canManage
@@ -454,6 +572,14 @@ function CharacterCatalog(props: CharacterCatalogProps) {
                         {result.data.length ? "No hay personajes que coincidan." : "No hay personajes en el pueblo."}
                     </p>
                 ))}
+            {result?.success && (
+                <CharacterFiltersMenu
+                    filters={filters}
+                    giftNames={giftNames}
+                    canInteract={canInteract}
+                    onChange={setFilters}
+                />
+            )}
         </>
     );
 }
