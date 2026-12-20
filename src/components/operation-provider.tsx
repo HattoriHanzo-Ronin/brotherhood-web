@@ -24,7 +24,7 @@ export function useOperationContext(): OperationContext {
 }
 
 export default function OperationProvider(props: PropsWithChildren) {
-    const { admin } = USER_ROLE;
+    const { admin, cvz } = USER_ROLE;
     const [user, setUser] = useState<SessionUser | null>(null);
     const [isRestoringSession, setRestoringSession] = useState<boolean>(true);
     const [administrationUserId, setAdministrationUserId] = useState<string | null>(null);
@@ -101,6 +101,7 @@ export default function OperationProvider(props: PropsWithChildren) {
     );
     const userId = user?.id;
     const hasAdminRole = user?.roles.includes(admin) ?? false;
+    const hasCvzRole = user?.roles.includes(cvz) ?? false;
     const authRevision = authManager.version.revision;
 
     useEffect(() => {
@@ -108,11 +109,12 @@ export default function OperationProvider(props: PropsWithChildren) {
             return undefined;
         }
 
+        const { users, gifts } = SOCKET_ENTITY;
         return api.startSocket({
-            entities: [SOCKET_ENTITY.users],
+            entities: hasCvzRole ? [users, gifts] : [users],
             dependencies: { executeApiRequest, getSessionVersion: () => authManager.version, renewAuth }
         });
-    }, [api, authManager, executeApiRequest, renewAuth, isRestoringSession, userId, hasAdminRole]);
+    }, [api, authManager, executeApiRequest, renewAuth, isRestoringSession, userId, hasAdminRole, hasCvzRole]);
 
     useEffect(() => {
         api.syncSocketAuth();
