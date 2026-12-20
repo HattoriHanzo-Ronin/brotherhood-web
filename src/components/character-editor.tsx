@@ -13,6 +13,7 @@ import type {
 import type { Gift } from "../types/cat-vs-zombies/gift";
 import UiUtils from "../utils/ui-utils";
 import ApiFeedback from "./api-feedback";
+import EventField from "./event-field";
 import GiftEditor from "./gift-editor";
 import { useOperationContext } from "./operation-provider";
 
@@ -109,7 +110,7 @@ function GiftFields(props: GiftFieldsProps) {
 }
 
 export default function CharacterEditor(props: CharacterEditorProps) {
-    const { isEditing, character, giftCatalog, onRefreshGifts, onSaved, onGiftSaved, onCancel } = props;
+    const { isEditing, character, giftCatalog, onRefreshGifts, onSaved, onGiftSaved, onEventSaved, onCancel } = props;
     const { executeApiRequest } = useOperationContext();
     const { error, isSubmitting, submit } = useFormSubmission();
     const [replaceExistingGifts, setReplaceExistingGifts] = useState<boolean>(false);
@@ -154,12 +155,15 @@ export default function CharacterEditor(props: CharacterEditorProps) {
         const data = new FormData(event.currentTarget);
         const id = character?.id ?? UiUtils.readFormValue(data, "id").trim();
         const name = UiUtils.readFormValue(data, "name").trim();
+        const selectedEvent = UiUtils.readFormValue(data, "event_id");
+        const event_id = selectedEvent === "unchanged" ? undefined : selectedEvent || null;
+        const changedEvent = event_id !== undefined && (!character || event_id !== character.event_id);
         const selection = editGifts ? readGifts(data, rows) : [];
         const original =
             character?.gifts.map(({ id: gift_id, friendship_points }) => ({ gift_id, friendship_points })) ?? [];
         const changedName = character ? name !== character.name : !!name;
         const replaceGifts = character ? giftsChanged(selection, original) : replaceExistingGifts;
-        const saveDetails = !savedCharacter && (!isEditing || changedName || replaceGifts);
+        const saveDetails = !savedCharacter && (!isEditing || changedName || replaceGifts || changedEvent);
         if (!saveDetails && !image) {
             closeEditor();
             return;
@@ -170,14 +174,15 @@ export default function CharacterEditor(props: CharacterEditorProps) {
             if (saveDetails) {
                 const details = await executeApiRequest(function saveCharacter(api) {
                     if (!isEditing) {
-                        return api.createCharacter({ name, gifts: selection });
+                        return api.createCharacter({ name, gifts: selection, event_id });
                     }
 
-                    if (replaceGifts) {
-                        return api.updateCharacter({ id, gifts: selection, ...(changedName ? { name } : {}) });
-                    }
-
-                    return api.updateCharacter({ id, name });
+                    return api.updateCharacter({
+                        id,
+                        ...(changedName ? { name } : {}),
+                        ...(replaceGifts ? { gifts: selection } : {}),
+                        ...(changedEvent ? { event_id } : {})
+                    });
                 });
                 if (!details.success) {
                     return details;
@@ -225,10 +230,16 @@ export default function CharacterEditor(props: CharacterEditorProps) {
                             name="name"
                             defaultValue={character?.name}
                             autoFocus={!usesManualId}
-                            required={!usesManualId || (!replaceExistingGifts && !image)}
+                            required={!usesManualId}
                         />
                         <ApiFeedback error={error} field="name" />
                     </div>
+                    <EventField
+                        event={character?.event}
+                        manual={usesManualId}
+                        error={error}
+                        onEventSaved={onEventSaved}
+                    />
                     {usesManualId && (
                         <label className="character-gift-toggle">
                             <input
@@ -313,7 +324,7 @@ export default function CharacterEditor(props: CharacterEditorProps) {
                         Los datos del personaje ya están guardados. Puedes reintentar la subida o terminar.
                     </p>
                 )}
-                <ApiFeedback error={error} fields={["id", "name", ...(editGifts ? ["gifts"] : [])]} />
+                <ApiFeedback error={error} fields={["id", "name", "event_id", ...(editGifts ? ["gifts"] : [])]} />
                 <div className="form-actions">
                     <button className="form-action" type="submit" disabled={isBusy}>
                         {savedCharacter ? "Reintentar imagen" : "Guardar personaje"}
