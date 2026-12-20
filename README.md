@@ -161,7 +161,7 @@ Shell CSS variables define the colors and select the corresponding WebP backgrou
 
 ### Navigation and base path
 
-`NavigationMenu` renders the shared header and receives its contents through `children`. The layout owns the town catalog link and the active administrative-users link, while `Outlet` renders the active page below the header. A header element is passed through outlet context, including protected routes, so pages can place the shared search control beside the account menu.
+`NavigationMenu` renders the shared header and receives its contents through `children`. `GameNavigation` shares the town and squad links across both catalogs: tabs become a popover at 48rem or below, and the trigger becomes icon-only at 24rem or below. The active route stays highlighted; selecting a destination, Escape, an outside click or resizing closes the popover. Search, squad and account controls remain on one header row. Other pages retain their home navigation. A header element is passed through outlet context, including protected routes, so pages can place the shared search control beside the account menu.
 
 `ROUTER_BASE_PATH` passes Vite's `BASE_URL` to `BrowserRouter`. The default configuration serves the application from `/`; the index route redirects to `/cat-vs-zombies` with history replacement.
 
@@ -308,7 +308,7 @@ The in-memory cache is keyed by account ID, date, page and level. Revisited page
 
 Each card shows the character name and its gifts, including friendship points and non-null gem/gold costs. Characters without gifts have an explicit empty message. Nullable interaction dates drive independent conversation/gift completion states and the latest-date display. Cards also show WebP portraits with a local fallback. Administration mode exposes character editing/deletion only for accounts with both ADMIN and CVZ. Data and API errors are used directly without client schema validation or a bundled sample catalog.
 
-The page reuses the shared navigation search and displays loading, API failure, empty-list and no-match states. Cards use two columns from 37rem and one column on smaller screens. A single character or search result retains one of the two column widths instead of stretching across the row. The wider layout retains its side margins and gaps.
+The page reuses the shared navigation search and displays loading, API failure, empty-list and no-match states. Cards use two columns from 37rem and one column on smaller screens. A single character or search result retains one of the two column widths instead of stretching across the row. The wider layout retains its side margins and gaps. Cards in each row share section heights through CSS subgrid: overview, gifts and controls. Gift titles and lists start together even when one card shows fewer gifts or its last paginated group; arrows remain centered on the visible list and pagination occupies its own area. Named size containers live on the catalog grid so size containment does not disable row subgrids. Portrait and title sizing still follow each card width.
 
 ### Character administration and shared gifts
 
@@ -370,6 +370,8 @@ The direct `GET /squad-cats` array includes `skills` and nested `skins`; the nes
 
 The catalog displays base values and skin metadata; listed bonuses do not change the base attack. Power calculation belongs to the next stage; no power score is displayed. Star and skin selections are local simulations described below. Switching administration mode while viewing this catalog keeps the current game page.
 
+Squad cards share overview, skill and skin/action rows with their neighbor. Statistics panels, the star summary, skills and skins stay aligned when their contents have different heights, including different star levels, bonuses or skill counts. Each catalog row sizes independently, and narrower cards keep the stacked layout. Attack uses a recognizable sword silhouette shared by the statistic and skill effects.
+
 ### Star and skin simulation
 
 Each cat has five star controls. Selecting a level compares that level's statistics; selecting the active level returns to zero stars. Fusion gold cost appears only above zero stars, using the cat's rarity and selected level. A separate total beneath it sums the costs from a starting level selected with smaller star controls up to the cat's selected level, excluding steps already completed. Selecting the active starting star returns to zero; levels above the target are disabled. Attack scales with stars; cadence, critical chance and range keep their received base values. Skill percentages, damage multipliers and cooldown follow the star table while effect durations remain unchanged.
@@ -383,7 +385,7 @@ Each cat has five star controls. Selecting a level compares that level's statist
 |     4 |           3.2 |         1.45 |                12% |
 |     5 |             4 |         1.70 |                20% |
 
-Skins appear in a horizontal row with the image on the left and the name above its bonus on the right. Options share the tallest option’s height. A clear icon beside “Skins” appears only while a skin is selected and restores the original cat image without a bonus. Cats without available skins hide this section in the normal view; administration mode retains it for creation. Each skin option uses its own image and API `attack_percentage`. The active option has the rarity-colored border. On narrow cards the row scrolls horizontally. Keyboard buttons expose their selected state, and the existing edit/delete actions remain available separately in administration mode.
+Skins appear in a horizontal row with the image on the left and the name above its bonus on the right. Options share the tallest option’s height. Clicking the active option again removes that skin, restoring the original portrait and removing its attack bonus in both the card and the shared squad. A clear icon beside “Skins” appears only while a skin is selected and restores the original cat image without a bonus. Cats without available skins hide this section in the normal view; administration mode retains it for creation. Each skin option uses its own image and API `attack_percentage`. The active option has the rarity-colored border. On narrow cards the row scrolls horizontally. Keyboard buttons expose their selected state, and the existing edit/delete actions remain available separately in administration mode.
 
 The simulator keeps the existing calculation: star attack is `attack × attackMultiplier`, the skin adds `floor(starAttack × attack_percentage / 100)`, and total attack is their sum. Zero and fractional API bonuses are preserved. The breakdown shows the star-scaled base and the added skin attack. Calculations retain precision except for the skin truncation; integer attack is rounded for presentation. For Phantom at one star, 67 × 1.4 = 93.8, a 10% skin adds 9, and 102.8 displays as 103. Damage multipliers display one decimal; skill percentages round only in the starred presentation.
 
@@ -492,6 +494,8 @@ Daily-interaction checks cover encoded request paths and partial date bodies, CV
 
 Squad-catalog checks cover CVZ access, immediate HTTP loading, combined search/rarity filters, base values, effect durations and maxima, zero values and one-decimal damage presentation. Nested-skin checks verify skin-specific image IDs, decimal and zero bonuses, empty arrays, WebP fallback, object URL cleanup, ignored late responses, responsive layouts and development/preview proxy forwarding. The read-only catalog does not load the standalone administrative skin list or send skin mutations.
 
+Responsive browser checks also cover the shared navigation breakpoint, one-row headers, popover dismissal, selected-skin toggling and squad portrait synchronization. Mixed-content fixtures verify aligned card sections with different star levels, skill counts, skin bonuses and the final one-gift page across desktop and mobile widths.
+
 ## Project structure
 
 ```text
@@ -506,6 +510,7 @@ brotherhood-web/
 |   |   |-- api-feedback.tsx
 |   |   |-- app-context-provider.tsx
 |   |   |-- character-editor.tsx
+|   |   |-- game-navigation.tsx
 |   |   |-- gift-editor.tsx
 |   |   |-- name-search.tsx
 |   |   |-- navigation-menu.tsx
