@@ -45,3 +45,13 @@ export type SquadCat = SquadCatStats & { id: string; skills: SquadCatSkill[]; sk
 
 export type SquadCatIdRequest = { readonly id: string };
 export type SquadCatSkinIdRequest = Pick<SquadCatSkin, "id">;
+
+export type CreateSquadCatRequest = SquadCatStats & { skills: SquadCatSkillInput[] };
+export type UpdateSquadCatRequest = SquadCatIdRequest & Partial<CreateSquadCatRequest>;
+export type SquadCatSaveResult = { cat?: SquadCat; imageId?: string };
+export type SaveSquadCatImageRequest = SquadCatIdRequest & { readonly file: File };
+export type CreateSquadCatSkinRequest = Omit<SquadCatSkin, "id">;
+export type UpdateSquadCatSkinRequest = SquadCatSkinIdRequest &
+    Partial<Pick<SquadCatSkin, "name" | "attack_percentage">>;
+export type SaveSquadCatSkinImageRequest = SquadCatSkinIdRequest & { readonly file: File };
+export type SquadCatSkinSaveResult = { skin: SquadCatSkin; imageId?: string };

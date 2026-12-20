@@ -1,5 +1,15 @@
 import type SQUAD_CAT_ICONS from "../../config/squad-cats/squad-cat-icons";
-import type { SquadCat, SquadCatEffect, SquadCatRarity, SquadCatSkill } from "./squad-cat";
+import type {
+    SquadCat,
+    SquadCatEffect,
+    SquadCatRarity,
+    SquadCatSaveResult,
+    SquadCatSkill,
+    SquadCatStats,
+    SquadCatSkin,
+    SquadCatSkinSaveResult
+} from "./squad-cat";
+import type { ApiErrorResponse } from "../api/api-response";
 
 export type SquadCatIconName = keyof typeof SQUAD_CAT_ICONS;
 
@@ -19,6 +29,22 @@ export type SquadCatEffectDisplay = {
     tone: string;
     text: string;
 };
+export type SquadCatFormValues = Omit<SquadCatStats, "rarity"> & { rarity: SquadCatRarity | "" };
+
+export type SquadCatEditorProps = {
+    readonly cat?: SquadCat;
+    readonly isEditing: boolean;
+    readonly onSaved: (result: SquadCatSaveResult) => void;
+    readonly onCancel: () => void;
+    readonly onMissing: () => void;
+};
+export type SquadCatSkillRow = { readonly key: string; readonly skill?: SquadCatSkill };
+export type SquadCatSkillFieldsProps = {
+    readonly index: number;
+    readonly skill?: SquadCatSkill;
+    readonly error: ApiErrorResponse | null;
+    readonly onRemove: () => void;
+};
 export type SquadCatCardProps = {
     readonly cat: SquadCat;
     readonly imageVersion: number;
@@ -26,6 +52,7 @@ export type SquadCatCardProps = {
 export type SquadCatCatalogProps = {
     readonly canList: boolean;
 };
+export type SquadCatAction = { kind: "create" | "edit"; cat?: SquadCat };
 export type SquadCatFiltersProps = {
     readonly rarity: SquadCatRarity | "";
     readonly onChange: (rarity: SquadCatRarity | "") => void;
@@ -35,3 +62,10 @@ export type SquadCatSkillProps = { readonly skill: SquadCatSkill; readonly stars
 export type SquadCatSkillPresentationRequest = { readonly skill: SquadCatSkill; readonly stars: number };
 
 export type SquadCatIconProps = { readonly name: SquadCatIconName };
+
+export type SquadCatSkinAction = { readonly catId: string; readonly skin?: SquadCatSkin };
+export type SquadCatSkinEditorProps = SquadCatSkinAction & {
+    readonly onSaved: (result: SquadCatSkinSaveResult) => void;
+    readonly onCancel: () => void;
+    readonly onMissing: () => void;
+};
