@@ -279,6 +279,47 @@
     vertical-align: -0.15em;
 }
 
+.squad-cat-skins {
+    display: grid;
+    gap: 0.65rem;
+}
+.squad-cat-skins h3 {
+    margin: 0;
+    font-size: 0.92rem;
+}
+.squad-cat-skin-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.squad-cat-skin {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-inline-size: 0;
+    padding: 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: 0.7rem;
+    background: var(--surface-inset);
+    font-size: 0.85rem;
+}
+.squad-cat-portrait[data-kind="skin"] {
+    flex: 0 0 3.5rem;
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+}
+.squad-cat-skin > div {
+    min-inline-size: 0;
+}
+.squad-cat-skin-bonus {
+    display: block;
+    margin-top: 0.2rem;
+    color: var(--accent);
+    font-size: 0.79rem;
+}
 .squad-cat-empty {
     margin: 0;
     color: var(--text-muted);
