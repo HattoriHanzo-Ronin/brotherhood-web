@@ -16,5 +16,7 @@ export type UpdateCharacterRequest = Pick<Character, "id"> &
         | { readonly name?: string; readonly gifts: CharacterGiftInput[] }
     );
 
-/** Identifies the character data saved by the editor */
-export type CharacterSaveResult = { readonly character?: Character };
+export type SaveCharacterImageRequest = Pick<Character, "id"> & { readonly file: File };
+
+/** Identifies the character data saved by the editor and an image that needs reloading */
+export type CharacterSaveResult = { readonly character?: Character; readonly imageId?: string };
