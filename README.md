@@ -109,14 +109,15 @@ flowchart TD
 
 ## Architecture
 
-`src/main.tsx` mounts the application in React Strict Mode with `BrowserRouter`, `ThemeProvider`, `OperationProvider` and `App`. `src/App.tsx` defines the routes and shared layout, with page content rendered through an `Outlet`.
+`src/main.tsx` mounts the application in React Strict Mode with `BrowserRouter`, `ThemeProvider`, `OperationProvider`, `AppContextProvider` and `App`. `src/App.tsx` defines the routes and shared layout, with page content rendered through an `Outlet`.
 
 ```mermaid
 flowchart TD
     Main[main.tsx] --> Router[BrowserRouter]
     Router --> Theme[ThemeProvider]
     Theme --> Operations[OperationProvider]
-    Operations --> App[App routes]
+    Operations --> Simulation[AppContextProvider]
+    Simulation --> App[App routes]
     Operations --> Auth[AuthUtils]
     Operations --> API[ApiUtils HTTP and WebSocket]
     Lists[useApiList] --> Operations
@@ -351,7 +352,26 @@ Cards display the API base attack, attack speed, critical chance, range and skil
 
 The direct `GET /squad-cats` array includes `skills` and nested `skins`; the nested skins omit `cat_id`. Cards display each skin's name and attack percentage, retaining explicit zero bonuses, and request its image through `GET /squad-cat-skins/:id/image` using the skin's own ID. Empty skill/skin arrays have explicit messages. Skin images share the portrait fallback and object URL cleanup. CVZ accounts use the nested data without requesting the independent administrative skin catalog.
 
-The catalog displays base values and skin metadata; listed bonuses do not change the base attack. Interactive skin selection, star controls, equipment, squad selection and power output belong to later stages. Switching administration mode while viewing this catalog keeps the current game page.
+The catalog displays base values and skin metadata; listed bonuses do not change the base attack. Equipment, squad selection and power output belong to later stages. Star and skin selections are local simulations described below. Switching administration mode while viewing this catalog keeps the current game page.
+
+### Star and skin simulation
+
+Each cat has five star controls. Selecting a level compares that level's statistics; selecting the active level returns to zero stars. Fusion gold cost appears only above zero stars, using the cat's rarity and selected level. Attack scales with stars; cadence, critical chance and range keep their received base values. Skill percentages, damage multipliers and cooldown follow the star table while effect durations remain unchanged.
+
+| Stars | Attack factor | Skill factor | Cooldown reduction |
+| ----: | ------------: | -----------: | -----------------: |
+|     0 |             1 |            1 |                 0% |
+|     1 |           1.4 |         1.08 |                 0% |
+|     2 |           1.8 |         1.18 |                 6% |
+|     3 |           2.3 |         1.30 |                 6% |
+|     4 |           3.2 |         1.45 |                12% |
+|     5 |             4 |         1.70 |                20% |
+
+Skins appear in a horizontal row with the image on the left and the name above its bonus on the right. Options share the tallest option’s height. A clear icon beside “Skins” appears only while a skin is selected and restores the original cat image without a bonus. Cats without available skins hide this section in the normal view; administration mode retains it for creation. Each skin option uses its own image and API `attack_percentage`. The active option has the rarity-colored border. On narrow cards the row scrolls horizontally. Keyboard buttons expose their selected state, and the existing edit/delete actions remain available separately in administration mode.
+
+The simulator keeps the existing calculation: star attack is `attack × attackMultiplier`, the skin adds `floor(starAttack × attack_percentage / 100)`, and total attack is their sum. Zero and fractional API bonuses are preserved. The breakdown shows the star-scaled base and the added skin attack. Calculations retain precision except for the skin truncation; integer attack is rounded for presentation. For Phantom at one star, 67 × 1.4 = 93.8, a 10% skin adds 9, and 102.8 displays as 103. Damage multipliers display one decimal; skill percentages round only in the starred presentation.
+
+`AppContextProvider` shares star counts and selected skin IDs between routed views. Search, rarity filtering, page navigation and administration-mode changes do not discard those selections. They live in memory, reset on application reload and send no mutation or new socket subscription. Removed skins restore the original appearance and clear the skin bonus. The API remains the source for skin definitions and bonuses; no fixed 10% checkbox is used.
 
 ### Squad cat and skin administration
 
@@ -428,6 +448,7 @@ For production, serve `dist/` through a static web server. Configure an `index.h
 ```bash
 pnpm lint
 pnpm format:check
+pnpm test
 pnpm build
 ```
 
@@ -437,7 +458,7 @@ To apply formatting:
 pnpm format
 ```
 
-This version has no automated test suite. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh. Controlled browser fixtures verify administrative user creation, editing, confirmed deletion and self-deletion, ADMIN role/scope behavior, API feedback, shared search and clearing, socket-driven refresh with an active query, desktop columns and mobile layout. Focused API/session checks verify CRUD payloads, encoded deletion paths and cleanup without clearing a newer session. Linked-account checks cover creation, changes, unchanged-field omission, explicit unlinking, candidate exclusions, unavailable-account fallbacks, API errors and list refresh while searching. Log checks cover conditional 304 responses and metadata preservation, full-ADMIN eligibility, filters, details, refresh, pagination boundaries, stale results and account-specific cache isolation. Town checks cover CVZ access and request gating, restoration/loading, gift costs and empty/error states, shared search, root/navigation behavior, HTTP proxying and stable one-card widths. These checks do not replace interoperability testing against a deployed backend.
+Run `pnpm test` for the Node test suite, which covers zero-star skill rendering, precise Phantom attack, API skin percentages and attack-only star scaling. Other workflows retain the focused verification checks described below. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh. Controlled browser fixtures verify administrative user creation, editing, confirmed deletion and self-deletion, ADMIN role/scope behavior, API feedback, shared search and clearing, socket-driven refresh with an active query, desktop columns and mobile layout. Focused API/session checks verify CRUD payloads, encoded deletion paths and cleanup without clearing a newer session. Linked-account checks cover creation, changes, unchanged-field omission, explicit unlinking, candidate exclusions, unavailable-account fallbacks, API errors and list refresh while searching. Log checks cover conditional 304 responses and metadata preservation, full-ADMIN eligibility, filters, details, refresh, pagination boundaries, stale results and account-specific cache isolation. Town checks cover CVZ access and request gating, restoration/loading, gift costs and empty/error states, shared search, root/navigation behavior, HTTP proxying and stable one-card widths. These checks do not replace interoperability testing against a deployed backend.
 
 Focused shared-gift checks verify the versioned JSON snapshot, string versions above JavaScript’s safe integer range, duplicate-version suppression, queued notices during reads, stale-response rejection after local mutations and forced refresh after reconnect. Browser fixtures cover independent gift saves, character-specific points, API error retention, dual-role permissions and responsive form/selection grids. The shared list-hook regression checks also pass.
 
@@ -459,6 +480,7 @@ brotherhood-web/
 |-- src/
 |   |-- components/
 |   |   |-- api-feedback.tsx
+|   |   |-- app-context-provider.tsx
 |   |   |-- character-editor.tsx
 |   |   |-- gift-editor.tsx
 |   |   |-- name-search.tsx
@@ -498,6 +520,7 @@ brotherhood-web/
 |   |   |-- components/
 |   |   `-- pages/
 |   |-- types/
+|   |   |-- app/
 |   |   |-- api/
 |   |   |-- auth/
 |   |   |-- cat-vs-zombies/
@@ -516,6 +539,8 @@ brotherhood-web/
 |   |   `-- ui-utils.ts
 |   |-- App.tsx
 |   `-- main.tsx
+|-- tests/components/
+|   `-- squad-cat-card.test.mjs
 |-- .env.example
 |-- AGENTS.md
 |-- CLAUDE.md
@@ -572,7 +597,7 @@ brotherhood-web/
 
 ## Scope and verification notes
 
-- The implemented routes are the town and squad cat catalogs, root redirect, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion and shared-gift creation/editing are included. WebP character portraits and image uploads are included. Daily conversations/gifts are included. Global gift deletion and standalone gift-association actions remain outside this version. The squad-cat catalog is included; cat and skin administration are included, while simulation controls remain outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and squad-cat sockets are not introduced.
+- The implemented routes are the town and squad cat catalogs, root redirect, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion and shared-gift creation/editing are included. WebP character portraits and image uploads are included. Daily conversations/gifts are included. Global gift deletion and standalone gift-association actions remain outside this version. The squad-cat catalog includes cat/skin administration and star/skin simulation. Equipment, squad membership and visible power remain outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and squad-cat sockets are not introduced.
 - The system theme controls the shared shell, header, backgrounds and catalog cards. The former collection placeholder and its stylesheet have been removed.
 - The build generates static assets. Production hosting and server deployment are separate responsibilities.
 
