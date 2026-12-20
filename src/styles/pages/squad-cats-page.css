@@ -444,6 +444,31 @@
     font-size: 0.85rem;
 }
 
+.squad-cat-fusion p {
+    margin: 0;
+}
+.squad-cat-fusion-total {
+    display: grid;
+    gap: 0.3rem;
+    margin-block-start: 0.55rem;
+}
+.squad-cat-fusion-total > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+.squad-cat-fusion-stars .squad-cat-star {
+    inline-size: 1.4rem;
+    min-block-size: 1.75rem;
+    font-size: 1.2rem;
+}
+.squad-cat-fusion-stars .squad-cat-star:disabled {
+    opacity: 0.35;
+    cursor: default;
+    background: transparent;
+    color: var(--text-muted);
+}
 .squad-cat-fusion strong {
     color: var(--warning-text);
 }

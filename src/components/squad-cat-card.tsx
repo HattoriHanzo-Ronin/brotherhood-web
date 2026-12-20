@@ -1,6 +1,6 @@
 /* eslint eqeqeq: ["warn", "always", { "null": "ignore" }] */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { SquadCatCalculationRequest, SquadCatCalculationResult } from "../types/squad-cats/squad-cat-calculation";
 import { useAppContext } from "./app-context-provider";
 import SQUAD_CAT_SQUAD from "../config/squad-cats/squad-cat-squad";
@@ -169,6 +169,9 @@ export default function SquadCatCard(props: SquadCatCardProps) {
     const { squad, catStars, equippedSkins, equipment, toggleSquadCat, setCatStars, setCatSkin } = useAppContext();
     const isInSquad = squad.some(({ cat: { id: memberId } }) => memberId === id);
     const stars = catStars[id] ?? 0;
+    const [fusionStart, setFusionStart] = useState<number>(0);
+    const startingStars = Math.min(fusionStart, stars);
+    const totalFusionCost = costs.slice(startingStars, stars).reduce((total, cost) => total + cost, 0);
     const selectedSkinId = equippedSkins[id] ?? null;
     const selectedSkin = skins.find(({ id: currentId }) => currentId === selectedSkinId) ?? null;
     const { attackMultiplier, power } = SQUAD_CAT_STARS[stars];
@@ -281,9 +284,47 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                     </div>
 
                     {stars > 0 && (
-                        <p className="squad-cat-fusion">
-                            Fusión a {stars} ★: <strong>{formatNumber(costs[stars - 1])} de oro</strong>
-                        </p>
+                        <div className="squad-cat-fusion">
+                            <p>
+                                Fusión a {stars} ★: <strong>{formatNumber(costs[stars - 1])} de oro</strong>
+                            </p>
+                            <div className="squad-cat-fusion-total">
+                                <div>
+                                    <span>Desde {startingStars} ★</span>
+                                    <div
+                                        className="squad-cat-stars squad-cat-fusion-stars"
+                                        role="group"
+                                        aria-label={`Estrellas de partida de ${name}`}
+                                    >
+                                        {STAR_LEVELS.map(function renderStartingStar(level) {
+                                            return (
+                                                <button
+                                                    key={level}
+                                                    type="button"
+                                                    className="squad-cat-star"
+                                                    aria-label={`Partir de ${level} ${level === 1 ? "estrella" : "estrellas"}`}
+                                                    aria-pressed={startingStars === level}
+                                                    data-filled={level <= startingStars}
+                                                    disabled={level > stars}
+                                                    title={
+                                                        startingStars === level
+                                                            ? "Partir de cero estrellas"
+                                                            : `Partir de ${level} ★`
+                                                    }
+                                                    onClick={() => setFusionStart(startingStars === level ? 0 : level)}
+                                                >
+                                                    <span aria-hidden="true">{level <= startingStars ? "★" : "☆"}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                                <p aria-live="polite">
+                                    Total de {startingStars} a {stars} ★:{" "}
+                                    <strong>{formatNumber(totalFusionCost)} de oro</strong>
+                                </p>
+                            </div>
+                        </div>
                     )}
                     <p className="squad-cat-tier">
                         {stars
