@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 import INT32_RANGE from "../config/cat-vs-zombies/int32-range";
 import useFormSubmission from "../hooks/use-form-submission";
-import type { CharacterGiftInput } from "../types/cat-vs-zombies/character";
+import type { ApiResponse } from "../types/api/api-response";
+import type { Character, CharacterGiftInput, CharacterSaveResult } from "../types/cat-vs-zombies/character";
 import type {
     CharacterEditorProps,
     GiftAction,
@@ -116,6 +117,8 @@ export default function CharacterEditor(props: CharacterEditorProps) {
         return character?.gifts.map(({ id, friendship_points }) => ({ key: id, gift_id: id, friendship_points })) ?? [];
     });
     const [giftAction, setGiftAction] = useState<GiftAction | null>(null);
+    const [image, setImage] = useState<File | null>(null);
+    const [savedCharacter, setSavedCharacter] = useState<Character | null>(null);
     const nextRow = useRef(0);
     const usesManualId = isEditing && !character;
     const editGifts = !usesManualId || replaceExistingGifts;
@@ -137,6 +140,15 @@ export default function CharacterEditor(props: CharacterEditorProps) {
         setGiftAction(null);
     }
 
+    function closeEditor() {
+        if (savedCharacter) {
+            onSaved({ character: savedCharacter });
+            return;
+        }
+
+        onCancel();
+    }
+
     async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -147,26 +159,50 @@ export default function CharacterEditor(props: CharacterEditorProps) {
             character?.gifts.map(({ id: gift_id, friendship_points }) => ({ gift_id, friendship_points })) ?? [];
         const changedName = character ? name !== character.name : !!name;
         const replaceGifts = character ? giftsChanged(selection, original) : replaceExistingGifts;
-        if (isEditing && !changedName && !replaceGifts) {
-            onCancel();
+        const saveDetails = !savedCharacter && (!isEditing || changedName || replaceGifts);
+        if (!saveDetails && !image) {
+            closeEditor();
             return;
         }
 
-        const result = await submit(function save() {
-            return executeApiRequest(function saveCharacter(api) {
-                if (!isEditing) {
-                    return api.createCharacter({ name, gifts: selection });
+        const result = await submit(async function save(): Promise<ApiResponse<CharacterSaveResult>> {
+            let saved = savedCharacter ?? undefined;
+            if (saveDetails) {
+                const details = await executeApiRequest(function saveCharacter(api) {
+                    if (!isEditing) {
+                        return api.createCharacter({ name, gifts: selection });
+                    }
+
+                    if (replaceGifts) {
+                        return api.updateCharacter({ id, gifts: selection, ...(changedName ? { name } : {}) });
+                    }
+
+                    return api.updateCharacter({ id, name });
+                });
+                if (!details.success) {
+                    return details;
                 }
 
-                if (replaceGifts) {
-                    return api.updateCharacter({ id, gifts: selection, ...(changedName ? { name } : {}) });
+                saved = details.data;
+                if (image) {
+                    setSavedCharacter(saved);
                 }
+            }
 
-                return api.updateCharacter({ id, name });
-            });
+            if (!image) {
+                return { success: true, data: { character: saved } };
+            }
+
+            const imageId = saved?.id ?? id;
+            const uploaded = await executeApiRequest((api) => api.saveCharacterImage({ id: imageId, file: image }));
+            if (!uploaded.success) {
+                return uploaded;
+            }
+
+            return { success: true, data: { character: saved, imageId } };
         });
         if (result.success) {
-            onSaved({ character: result.data });
+            onSaved(result.data);
         }
     }
 
@@ -174,7 +210,7 @@ export default function CharacterEditor(props: CharacterEditorProps) {
         <div className="character-editors">
             <form className="form-panel character-editor" method="post" onSubmit={(event) => void handleSubmit(event)}>
                 <h2>{isEditing ? "Editar personaje" : "Añadir personaje"}</h2>
-                <fieldset className="character-editor-fields" disabled={isBusy}>
+                <fieldset className="character-editor-fields" disabled={isBusy || savedCharacter !== null}>
                     {usesManualId && (
                         <div className="form-field">
                             <label htmlFor="character-editor-id">Identificador del personaje (UUID)</label>
@@ -189,7 +225,7 @@ export default function CharacterEditor(props: CharacterEditorProps) {
                             name="name"
                             defaultValue={character?.name}
                             autoFocus={!usesManualId}
-                            required={!usesManualId || !replaceExistingGifts}
+                            required={!usesManualId || (!replaceExistingGifts && !image)}
                         />
                         <ApiFeedback error={error} field="name" />
                     </div>
@@ -258,13 +294,32 @@ export default function CharacterEditor(props: CharacterEditorProps) {
                         </button>
                     </section>
                 </fieldset>
+                <div className="form-field">
+                    <label htmlFor="character-editor-image">Imagen</label>
+                    <input
+                        id="character-editor-image"
+                        type="file"
+                        accept="image/webp"
+                        aria-describedby="character-image-format"
+                        onChange={({ currentTarget: { files } }) => setImage(files?.[0] ?? null)}
+                        disabled={isBusy}
+                    />
+                    <span id="character-image-format" className="form-notice">
+                        WebP, hasta 5 MiB.
+                    </span>
+                </div>
+                {savedCharacter && !isSubmitting && (
+                    <p className="form-notice" role="status">
+                        Los datos del personaje ya están guardados. Puedes reintentar la subida o terminar.
+                    </p>
+                )}
                 <ApiFeedback error={error} fields={["id", "name", ...(editGifts ? ["gifts"] : [])]} />
                 <div className="form-actions">
                     <button className="form-action" type="submit" disabled={isBusy}>
-                        Guardar personaje
+                        {savedCharacter ? "Reintentar imagen" : "Guardar personaje"}
                     </button>
-                    <button className="form-action-secondary" type="button" onClick={onCancel} disabled={isBusy}>
-                        Cancelar
+                    <button className="form-action-secondary" type="button" onClick={closeEditor} disabled={isBusy}>
+                        {savedCharacter ? "Terminar sin subir imagen" : "Cancelar"}
                     </button>
                 </div>
             </form>
