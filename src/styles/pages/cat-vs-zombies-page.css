@@ -116,3 +116,24 @@
 .character-gift-gems {
     color: var(--gem-text);
 }
+
+.character-gift-costs {
+    width: 100%;
+}
+.character-gift-costs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+    gap: 0.65rem;
+}
+.character-editor-fields {
+    display: grid;
+    gap: 1rem;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.character-shared-gift-editor {
+    margin-block: 1rem;
+}
