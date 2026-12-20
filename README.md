@@ -6,7 +6,7 @@
 [![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution, personal account settings, same-origin WebSocket notifications, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog, character administration with shared gifts, WebP character images, daily town interactions and the CVZ-only squad cat catalog with skills and nested skins.
+Brotherhood Web is the web application for the Brotherhood platform, built with React, TypeScript and Vite. Its shared application shell provides system light/dark themes, responsive backgrounds and browser navigation. Typed HTTP transport and reusable form helpers support cookie-based authentication, session restoration, shared API execution, personal account settings, same-origin WebSocket notifications, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog, character administration with shared gifts, WebP character images, daily town interactions and the CVZ-only squad cat catalog with skills and nested skins, plus shared CVZ events and date-aware town availability.
 
 ```mermaid
 flowchart LR
@@ -26,7 +26,7 @@ flowchart LR
 
 The repository provides a common foundation for the Brotherhood web interface. Routed pages share navigation, theme colors and layout, while components, configuration, types and styles are organized by responsibility.
 
-The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog, character administration with shared gifts, WebP character images, daily town interactions and the CVZ-only squad cat catalog with skills and nested skins. The root route redirects to the town catalog; only accounts with the CVZ role can fetch and view its characters.
+The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog, character administration with shared gifts, WebP character images, daily town interactions and the CVZ-only squad cat catalog with skills and nested skins, plus shared CVZ events and date-aware town availability. The root route redirects to the town catalog; only accounts with the CVZ role can fetch and view its characters.
 
 ## Features
 
@@ -52,6 +52,7 @@ The current version establishes the themed shell, shared API/form infrastructure
 | Log inspection       | Full ADMIN access, UTC dates, severity filters, pagination, details and conditional refresh                                             |
 | Town catalog         | CVZ-only character listing, gifts, friendship points, costs and shared name search                                                      |
 | Town administration  | Create, edit and delete characters in administration mode with both ADMIN and CVZ roles                                                 |
+| Shared events        | Select, create and edit shared events from either character or cat forms; event-aware names and town availability                       |
 | Shared gifts         | Select existing gifts, create or edit shared definitions and assign character-specific points                                           |
 | Character images     | WebP portraits, local fallback, raw image uploads and retries after partial saves                                                       |
 | Daily interactions   | Record conversations and gifts separately, show their dates and reset completion at UTC midnight                                        |
@@ -130,26 +131,27 @@ flowchart TD
     Theme --> Preference[matchMedia and useSyncExternalStore]
 ```
 
-| Layer                      | Responsibility                                                                                            |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `src/main.tsx`             | Mount React, compose the router and providers, and load shell and form styles                             |
-| `src/App.tsx`              | Define routes, apply the theme to the shell and compose the navigation layout                             |
-| `src/components`           | Provide navigation, providers, route guards, name search, user editing, password inputs and API feedback  |
-| `src/config/navigation`    | Centralize route paths, labels and the router base path                                                   |
-| `src/pages`                | Render town and squad catalogs, login, account settings, administrative users, logs and not-found screens |
-| `src/hooks`                | Manage shared form submission state and API list loading/refresh                                          |
-| `src/utils`                | Implement HTTP/WebSocket transport, session management and form helpers                                   |
-| `src/types/api`            | Define request, response and feedback contracts                                                           |
-| `src/types/auth`           | Define session, dependency and route-guard contracts                                                      |
-| `src/types/operation`      | Define shared authentication and API execution contracts                                                  |
-| `src/types/users`          | Define account updates, linked user records and user editor contracts                                     |
-| `src/types/search`         | Define generic search inputs and filtered-result callbacks                                                |
-| `src/types/cat-vs-zombies` | Define characters, shared gifts, relation inputs, editor props and nullable interaction metadata          |
-| `src/types/squad-cats`     | Define cats, skills, nested skins, image requests and catalog presentation props                          |
-| `src/types/logs`           | Define log records, pages, filters, cached requests and view state                                        |
-| `src/types/socket`         | Define socket sessions, subscriptions, messages and lifecycle dependencies                                |
-| `src/types/theme`          | Define the theme mode and context contract                                                                |
-| `src/styles`               | Organize static styles by layout, component and page                                                      |
+| Layer                      | Responsibility                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `src/main.tsx`             | Mount React, compose the router and providers, and load shell and form styles                              |
+| `src/App.tsx`              | Define routes, apply the theme to the shell and compose the navigation layout                              |
+| `src/components`           | Provide navigation, providers, guards, shared search, user/event editing, password inputs and API feedback |
+| `src/config/navigation`    | Centralize route paths, labels and the router base path                                                    |
+| `src/pages`                | Render town and squad catalogs, login, account settings, administrative users, logs and not-found screens  |
+| `src/hooks`                | Manage shared form submission state and API list loading/refresh                                           |
+| `src/utils`                | Implement HTTP/WebSocket transport, session management and form helpers                                    |
+| `src/types/api`            | Define request, response and feedback contracts                                                            |
+| `src/types/auth`           | Define session, dependency and route-guard contracts                                                       |
+| `src/types/operation`      | Define shared authentication and API execution contracts                                                   |
+| `src/types/users`          | Define account updates, linked user records and user editor contracts                                      |
+| `src/types/search`         | Define generic search inputs and filtered-result callbacks                                                 |
+| `src/types/cat-vs-zombies` | Define characters, shared gifts, relation inputs, editor props and nullable interaction metadata           |
+| `src/types/events`         | Define shared event records, HTTP requests and editor contracts                                            |
+| `src/types/squad-cats`     | Define cats, skills, nested skins, image requests and catalog presentation props                           |
+| `src/types/logs`           | Define log records, pages, filters, cached requests and view state                                         |
+| `src/types/socket`         | Define socket sessions, subscriptions, messages and lifecycle dependencies                                 |
+| `src/types/theme`          | Define the theme mode and context contract                                                                 |
+| `src/styles`               | Organize static styles by layout, component and page                                                       |
 
 ### System theme
 
@@ -202,6 +204,9 @@ Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_
 | `PUT`    | `/town-characters/:id/image`        | Upload raw WebP bytes with an empty 204 success response                                |
 | `PATCH`  | `/town-characters/:id/interactions` | Record the signed-in CVZ account’s conversation and/or gift date                        |
 | `GET`    | `/town-characters`                  | Read CVZ characters, gifts and nullable per-user interaction metadata                   |
+| `GET`    | `/cvz-events`                       | List events with ADMIN and CVZ roles                                                    |
+| `POST`   | `/cvz-events`                       | Create a shared event with inclusive DATE boundaries                                    |
+| `PATCH`  | `/cvz-events/:id`                   | Update supplied event name or date fields                                               |
 | `GET`    | `/squad-cats`                       | Read CVZ cats with base statistics, skills and nested skins                             |
 | `GET`    | `/squad-cats/:id/image`             | Read the main cat WebP image as a Blob                                                  |
 | `GET`    | `/squad-cat-skins/:id/image`        | Read a skin WebP image using its own ID                                                 |
@@ -319,6 +324,16 @@ Gift saves are independent of character saves: a gift already saved in the catal
 
 Gift notices invalidate the shared catalog when their version differs from the last applied HTTP snapshot. Pending notices queue another read during an in-flight request. Successful local saves also refresh without waiting for a notice; optimistic data has no snapshot version until the next complete HTTP response. Reconnection acknowledgements force a gift refresh. Changed applied gift versions refresh the loaded characters. No character/relation socket is introduced. This screen uses the existing full-selection character update; standalone association actions and global gift deletion are outside this change.
 
+### Shared events
+
+Both character and squad-cat editors offer the same event list and actions to create an event or edit the selected shared event. Options show the name and date range; event names may repeat, so selections use IDs. The shared editor uses a themed dialog and normal API field feedback, preserving the parent form's unsaved values. Events are saved independently: a newly saved event becomes selected, while assigning or removing the relationship happens only when saving the character or cat. Changing an existing event's metadata refreshes the displayed catalog.
+
+The web consumes `GET /cvz-events` as a direct array and `POST /cvz-events` and `PATCH /cvz-events/:id` as complete event records. HTTP event management uses `/cvz-events`; `/events/:id` remains the WebSocket session path. These management endpoints require both ADMIN and CVZ; ordinary CVZ viewers use the nested event metadata already returned with each resource and never request the protected event list. The event editor does not validate API data or impose client-side date-range/uniqueness rules; the API owns validation.
+
+Each resource response includes nullable `event_id` and `event: { id, name, start_date, end_date }`. Dates remain `YYYY-MM-DD` strings without timestamp conversion. Create/update requests send the selected event ID or `null` to remove it; omitted IDs preserve existing associations in partial edits, including manual-ID workflows. Resource names remain unchanged when saved; the shared display formatter appends ` - event.name` in cards, search and squad portraits.
+
+Town characters without an event stay visible. Associated town characters appear only when the current UTC calendar date falls between the event's start and end dates, including both days. The existing midnight refresh also reevaluates event availability. Squad cats remain visible regardless of event dates. No event deletion, additional socket subscription or persistence layer is introduced.
+
 ### Character portraits and image uploads
 
 Character cards request `GET /town-characters/:id/image` through the same-origin client and display the returned Blob using an object URL. The local `default-char.webp` is shown while loading and when the image is unavailable, the request fails or decoding fails. Its URL follows Vite's `BASE_URL`. The portrait effect ignores late responses after cleanup and revokes each created object URL when the portrait unmounts or reloads.
@@ -435,7 +450,7 @@ Configure the Vite development and preview proxy target in `.env`:
 API_BROTHERHOOD_TARGET=http://127.0.0.1:3000
 ```
 
-Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters`, `/gifts`, `/squad-cats`, `/squad-cat-skins` and their subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration, logout, account updates, user administration, log inspection, town administration, shared gifts, squad cats, skin images and socket sessions.
+Vite reads `API_BROTHERHOOD_TARGET` when loading development or preview configuration and defaults to `http://127.0.0.1:3000`. Both servers forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters`, `/gifts`, `/cvz-events`, `/squad-cats`, `/squad-cat-skins` and their subpaths to that target. A compatible `brotherhood-api` instance is required to exercise login, restoration, logout, account updates, user administration, log inspection, town administration, shared gifts, squad cats, skin images and socket sessions.
 
 They also proxy `/events/` with WebSocket support and `changeOrigin: true`.
 
@@ -450,7 +465,7 @@ pnpm preview
 
 The build checks TypeScript and generates the static application in `dist/`. The preview command serves that build locally for inspection.
 
-For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters`, `/gifts`, `/squad-cats`, `/squad-cat-skins` and their subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. Forward `/events/:id` as a WebSocket connection with HTTP/1.1 and the `Upgrade` and `Connection` headers. HTTPS deployments require wss on the browser-facing connection. Apply the same upgrade support to any outer reverse proxy. The static build does not provide these production proxies. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
+For production, serve `dist/` through a static web server. Configure an `index.html` fallback for application routes so direct navigation and browser reloads reach React Router. Vite preview is intended for local build inspection. Forward `/auth`, `/users`, `/socket-sessions`, `/logs`, `/town-characters`, `/gifts`, `/cvz-events`, `/squad-cats`, `/squad-cat-skins` and their subpaths to `brotherhood-api` on the same origin before applying the SPA fallback. Forward `/events/:id` as a WebSocket connection with HTTP/1.1 and the `Upgrade` and `Connection` headers. HTTPS deployments require wss on the browser-facing connection. Apply the same upgrade support to any outer reverse proxy. The static build does not provide these production proxies. Configure the backend application origin (`APP_ORIGIN`) for the deployed web origin so its cookie policy matches the web application.
 
 ## Quality checks
 
@@ -467,7 +482,7 @@ To apply formatting:
 pnpm format
 ```
 
-Run `pnpm test` for the Node test suite, which covers zero-star skill rendering, precise Phantom attack, API skin percentages, attack-only star scaling and percentage equipment without early rounding. Other workflows retain the focused verification checks described below. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh. Controlled browser fixtures verify administrative user creation, editing, confirmed deletion and self-deletion, ADMIN role/scope behavior, API feedback, shared search and clearing, socket-driven refresh with an active query, desktop columns and mobile layout. Focused API/session checks verify CRUD payloads, encoded deletion paths and cleanup without clearing a newer session. Linked-account checks cover creation, changes, unchanged-field omission, explicit unlinking, candidate exclusions, unavailable-account fallbacks, API errors and list refresh while searching. Log checks cover conditional 304 responses and metadata preservation, full-ADMIN eligibility, filters, details, refresh, pagination boundaries, stale results and account-specific cache isolation. Town checks cover CVZ access and request gating, restoration/loading, gift costs and empty/error states, shared search, root/navigation behavior, HTTP proxying and stable one-card widths. These checks do not replace interoperability testing against a deployed backend.
+Run `pnpm test` for the Node test suite, which covers zero-star skill rendering, precise Phantom attack, API skin percentages, attack-only star scaling and percentage equipment without early rounding, plus event request payloads, date-only fields, explicit relationship removal, API validation feedback and event display names. Other workflows retain the focused verification checks described below. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh. Controlled browser fixtures verify administrative user creation, editing, confirmed deletion and self-deletion, ADMIN role/scope behavior, API feedback, shared search and clearing, socket-driven refresh with an active query, desktop columns and mobile layout. Focused API/session checks verify CRUD payloads, encoded deletion paths and cleanup without clearing a newer session. Linked-account checks cover creation, changes, unchanged-field omission, explicit unlinking, candidate exclusions, unavailable-account fallbacks, API errors and list refresh while searching. Log checks cover conditional 304 responses and metadata preservation, full-ADMIN eligibility, filters, details, refresh, pagination boundaries, stale results and account-specific cache isolation. Town checks cover CVZ access and request gating, restoration/loading, gift costs and empty/error states, shared search, root/navigation behavior, HTTP proxying and stable one-card widths. These checks do not replace interoperability testing against a deployed backend.
 
 Focused shared-gift checks verify the versioned JSON snapshot, string versions above JavaScript’s safe integer range, duplicate-version suppression, queued notices during reads, stale-response rejection after local mutations and forced refresh after reconnect. Browser fixtures cover independent gift saves, character-specific points, API error retention, dual-role permissions and responsive form/selection grids. The shared list-hook regression checks also pass.
 
