@@ -215,25 +215,31 @@ function CharacterCard(props: CharacterCardProps) {
     return (
         <li className="character-card" data-talked={interactionStatus?.talked} data-gifted={interactionStatus?.gifted}>
             <div className="character-card-layout">
-                <div className="character-card-heading">
-                    <CharacterPortrait id={id} name={characterName} key={imageVersion} />
-                    <h2>{characterName}</h2>
+                <div className="character-card-overview">
+                    <div className="character-card-heading">
+                        <CharacterPortrait id={id} name={characterName} key={imageVersion} />
+                        <h2>{characterName}</h2>
+                    </div>
+                    <div className="character-card-content character-card-summary">
+                        {interactionStatus && (
+                            <dl className="character-details">
+                                <div>
+                                    <dt>Última conversación</dt>
+                                    <dd>{interaction?.last_talk_date ?? "Sin registro"}</dd>
+                                </div>
+                                <div>
+                                    <dt>Último regalo</dt>
+                                    <dd>{interaction?.last_gift_date ?? "Sin registro"}</dd>
+                                </div>
+                            </dl>
+                        )}
+                    </div>
                 </div>
-                <div className="character-card-content">
-                    {interactionStatus && (
-                        <dl className="character-details">
-                            <div>
-                                <dt>Última conversación</dt>
-                                <dd>{interaction?.last_talk_date ?? "Sin registro"}</dd>
-                            </div>
-                            <div>
-                                <dt>Último regalo</dt>
-                                <dd>{interaction?.last_gift_date ?? "Sin registro"}</dd>
-                            </div>
-                        </dl>
-                    )}
+                <div className="character-card-content character-card-gift-section">
                     <h3>Regalos</h3>
                     <CharacterGifts gifts={gifts} />
+                </div>
+                <div className="character-card-content character-card-controls">
                     <ApiFeedback error={error} />
                     {(canRegisterTalk || canRegisterGift || management) && (
                         <div className="form-actions character-card-actions">
