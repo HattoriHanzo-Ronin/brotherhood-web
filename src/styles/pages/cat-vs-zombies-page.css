@@ -9,6 +9,13 @@
     background: var(--surface);
     padding: 0.6rem 0.85rem;
 }
+.character-admin-actions,
+.character-editor {
+    margin-bottom: 1rem;
+}
+.character-editor {
+    max-width: 44rem;
+}
 .character-grid {
     --character-grid-gap: clamp(1.05rem, 2.1vw, 2rem);
 
@@ -116,7 +123,43 @@
 .character-gift-gems {
     color: var(--gem-text);
 }
-
+.character-card-actions {
+    margin-top: auto;
+}
+.character-card-actions button {
+    overflow-wrap: anywhere;
+}
+.character-card-actions :is(.character-talk-action, .character-gift-action) {
+    border-color: var(--interaction-color);
+    background: color-mix(in srgb, var(--interaction-color) 13%, var(--surface));
+    color: var(--interaction-color);
+}
+.character-card-actions :is(.character-talk-action, .character-gift-action):hover {
+    background: color-mix(in srgb, var(--interaction-color) 21%, var(--surface));
+}
+.character-gift-editor,
+.character-gift-fields {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+}
+.character-gift-editor[hidden] {
+    display: none;
+}
+.character-gift-editor h3 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+.character-gift-fields {
+    box-sizing: border-box;
+    width: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 0.55rem;
+}
+.character-gift-fields > .form-field,
 .character-gift-costs {
     width: 100%;
 }
@@ -124,6 +167,14 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
     gap: 0.65rem;
+}
+.character-gift-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.character-gift-toggle input {
+    accent-color: var(--accent);
 }
 .character-editor-fields {
     display: grid;

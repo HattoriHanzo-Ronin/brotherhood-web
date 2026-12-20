@@ -1,17 +1,33 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { SubmitEvent } from "react";
 import { useOutletContext } from "react-router";
 import ApiFeedback from "../components/api-feedback";
 import NameSearch from "../components/name-search";
+import CharacterEditor from "../components/character-editor";
 import { useOperationContext } from "../components/operation-provider";
+import SOCKET_ENTITY from "../config/socket/socket-entity";
+import type { Gift } from "../types/cat-vs-zombies/gift";
 import USER_ROLE from "../config/auth/user-role";
 import useApiList from "../hooks/use-api-list";
-import type { CharacterListItem } from "../types/cat-vs-zombies/character";
-import type { CharacterCardProps, CharacterCatalogProps } from "../types/cat-vs-zombies/character-catalog";
+import useFormSubmission from "../hooks/use-form-submission";
+import type { CharacterListItem, CharacterSaveResult } from "../types/cat-vs-zombies/character";
+import type {
+    CharacterAction,
+    CharacterCardProps,
+    CharacterCatalogProps,
+    CharacterDeleteFormProps,
+    CharacterDeleteTarget
+} from "../types/cat-vs-zombies/character-catalog";
 import type ApiUtils from "../utils/api-utils";
+import UiUtils from "../utils/ui-utils";
 import "../styles/pages/cat-vs-zombies-page.css";
 
 function getCharacters(api: ApiUtils) {
     return api.getCharacters();
+}
+
+function getGifts(api: ApiUtils) {
+    return api.getGifts();
 }
 
 function getCharacterName({ name }: CharacterListItem): string {
@@ -19,7 +35,8 @@ function getCharacterName({ name }: CharacterListItem): string {
 }
 function CharacterCard(props: CharacterCardProps) {
     const {
-        character: { name: characterName, gifts }
+        character: { name: characterName, gifts },
+        management
     } = props;
 
     return (
@@ -56,17 +73,147 @@ function CharacterCard(props: CharacterCardProps) {
                     ) : (
                         <p className="character-empty">Sin regalos registrados.</p>
                     )}
+
+                    {management && (
+                        <div className="form-actions character-card-actions">
+                            <button
+                                className="form-action-secondary"
+                                type="button"
+                                onClick={management.onEdit}
+                                disabled={management.disabled}
+                                aria-label={`Editar ${characterName}`}
+                            >
+                                Editar
+                            </button>
+                            <button
+                                className="form-action-secondary form-action-danger"
+                                type="button"
+                                onClick={management.onDelete}
+                                disabled={management.disabled}
+                                aria-label={`Eliminar ${characterName}`}
+                            >
+                                Eliminar
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         </li>
     );
 }
 
+function CharacterDeleteForm(props: CharacterDeleteFormProps) {
+    const { error, isDeleting, onDelete, onCancel } = props;
+
+    function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const id = UiUtils.readFormValue(new FormData(event.currentTarget), "id").trim();
+        if (id) {
+            onDelete({ id });
+        }
+    }
+
+    return (
+        <form className="form-panel character-editor" method="post" onSubmit={handleSubmit}>
+            <h2>Eliminar personaje</h2>
+            <div className="form-field">
+                <label htmlFor="character-delete-id">Identificador del personaje (UUID)</label>
+                <input id="character-delete-id" name="id" autoFocus required disabled={isDeleting} />
+                <ApiFeedback error={error} field="id" />
+            </div>
+            <ApiFeedback error={error} fields={["id"]} />
+            <div className="form-actions">
+                <button className="form-action-secondary form-action-danger" type="submit" disabled={isDeleting}>
+                    Eliminar personaje
+                </button>
+                <button className="form-action-secondary" type="button" onClick={onCancel} disabled={isDeleting}>
+                    Cancelar
+                </button>
+            </div>
+        </form>
+    );
+}
+
 function CharacterCatalog(props: CharacterCatalogProps) {
-    const { canInteract } = props;
+    const { canInteract, canManage } = props;
     const searchTarget = useOutletContext<HTMLDivElement | null>();
-    const { result } = useApiList<CharacterListItem>(null, canInteract ? getCharacters : null);
+    const { executeApiRequest, user } = useOperationContext();
+    const { error: deleteError, isSubmitting: isDeleting, submit } = useFormSubmission();
+    const { result, updateItems, refreshItems } = useApiList<CharacterListItem>(
+        null,
+        canInteract ? getCharacters : null
+    );
+    const [action, setAction] = useState<CharacterAction | null>(null);
+    const [notice, setNotice] = useState<string>("");
     const [characters, setCharacters] = useState<readonly CharacterListItem[]>([]);
+    const isBusy = isDeleting || !!action;
+    const hasAdminRole = user?.roles.includes(USER_ROLE.admin) ?? false;
+
+    const {
+        result: giftCatalog,
+        updateItems: updateGifts,
+        refreshItems: refreshGifts
+    } = useApiList<Gift>(SOCKET_ENTITY.gifts, canInteract && hasAdminRole ? getGifts : null);
+    const giftVersion = giftCatalog?.success ? giftCatalog.version : undefined;
+
+    useEffect(() => {
+        if (giftVersion !== undefined) {
+            refreshItems();
+        }
+    }, [giftVersion, refreshItems]);
+
+    function saveGift(gift: Gift) {
+        updateGifts(function updateCatalog(items) {
+            const updated = [...items.filter(({ id }) => id !== gift.id), gift];
+            return updated.toSorted(({ name: leftName }, { name: rightName }) => leftName.localeCompare(rightName));
+        });
+        updateItems(function updateCharacters(items) {
+            return items.map(function updateCharacter(character) {
+                const gifts = character.gifts.map(function updateGift(current) {
+                    return current.id === gift.id ? { ...current, ...gift } : current;
+                });
+                return { ...character, gifts };
+            });
+        });
+    }
+
+    function selectAction(selection: CharacterAction) {
+        setNotice("");
+        setAction(selection);
+    }
+    function saveCharacter({ character }: CharacterSaveResult) {
+        if (character) {
+            updateItems((items) => {
+                const previous = items.find(({ id }) => id === character.id);
+                const updated = items.filter(({ id }) => id !== character.id);
+                updated.push({ ...character, interaction: previous?.interaction ?? null });
+                return updated.toSorted((left, right) => left.name.localeCompare(right.name));
+            });
+            const message = action?.kind === "edit" ? "Personaje actualizado." : "Personaje añadido.";
+            setNotice(message);
+        }
+
+        setAction(null);
+    }
+
+    async function deleteCharacter({ id, name }: CharacterDeleteTarget) {
+        const label = name ?? id;
+        if (
+            !window.confirm(
+                `¿Eliminar definitivamente a ${label}? Se borrarán sus asociaciones e interacciones, pero se conservarán los regalos compartidos.`
+            )
+        ) {
+            return;
+        }
+
+        setNotice("");
+        const response = await submit(() => executeApiRequest((api) => api.deleteCharacter({ id })));
+        if (response.success) {
+            updateItems((items) => items.filter(({ id: itemId }) => itemId !== response.data.id));
+            setAction(null);
+            setNotice("Personaje eliminado.");
+        }
+    }
 
     return (
         <>
@@ -78,7 +225,65 @@ function CharacterCatalog(props: CharacterCatalogProps) {
                     target={searchTarget}
                 />
             )}
-
+            {canManage && (
+                <div className="form-actions character-admin-actions">
+                    <button
+                        className="form-action form-action-add"
+                        type="button"
+                        aria-label="Añadir personaje"
+                        title="Añadir personaje"
+                        onClick={() => selectAction({ kind: "create" })}
+                        disabled={isBusy || (canInteract && !result)}
+                    >
+                        <span aria-hidden="true">+</span>
+                    </button>
+                    {(!canInteract || result?.success === false) && (
+                        <>
+                            <button
+                                className="form-action-secondary"
+                                type="button"
+                                onClick={() => selectAction({ kind: "edit" })}
+                                disabled={isBusy}
+                            >
+                                Editar por identificador
+                            </button>
+                            <button
+                                className="form-action-secondary form-action-danger"
+                                type="button"
+                                onClick={() => selectAction({ kind: "delete" })}
+                                disabled={isBusy}
+                            >
+                                Eliminar por identificador
+                            </button>
+                        </>
+                    )}
+                </div>
+            )}
+            <p className="form-notice" role="status">
+                {notice}
+            </p>
+            {canManage && action?.kind === "delete" ? (
+                <CharacterDeleteForm
+                    error={deleteError}
+                    isDeleting={isDeleting}
+                    onDelete={(target) => void deleteCharacter(target)}
+                    onCancel={() => setAction(null)}
+                />
+            ) : (
+                <ApiFeedback error={deleteError} />
+            )}
+            {canManage && action && action.kind !== "delete" && (
+                <CharacterEditor
+                    key={action.kind === "edit" ? (action.character?.id ?? "edit") : "create"}
+                    isEditing={action.kind === "edit"}
+                    character={action.kind === "edit" ? action.character : undefined}
+                    giftCatalog={giftCatalog}
+                    onRefreshGifts={refreshGifts}
+                    onSaved={saveCharacter}
+                    onGiftSaved={saveGift}
+                    onCancel={() => setAction(null)}
+                />
+            )}
             {canInteract && !result && (
                 <p className="character-catalog-status" role="status">
                     Cargando personajes…
@@ -89,7 +294,21 @@ function CharacterCatalog(props: CharacterCatalogProps) {
                 (characters.length ? (
                     <ul className="character-grid" role="list">
                         {characters.map(function renderCharacter(character) {
-                            return <CharacterCard key={character.id} character={character} />;
+                            return (
+                                <CharacterCard
+                                    key={character.id}
+                                    character={character}
+                                    management={
+                                        canManage
+                                            ? {
+                                                  onEdit: () => selectAction({ kind: "edit", character }),
+                                                  onDelete: () => void deleteCharacter(character),
+                                                  disabled: isBusy
+                                              }
+                                            : undefined
+                                    }
+                                />
+                            );
                         })}
                     </ul>
                 ) : (
@@ -102,8 +321,11 @@ function CharacterCatalog(props: CharacterCatalogProps) {
 }
 
 export default function CatVsZombiesPage() {
-    const { user, isRestoringSession } = useOperationContext();
-    const canInteract = user?.roles.includes(USER_ROLE.cvz) ?? false;
+    const { user, isRestoringSession, isAdministrationMode } = useOperationContext();
+    const { admin, cvz } = USER_ROLE;
+    const canInteract = user?.roles.includes(cvz) ?? false;
+    const canReadGifts = canInteract && (user?.roles.includes(admin) ?? false);
+    const canManage = isAdministrationMode && canReadGifts;
 
     return (
         <section className="cat-vs-zombies-page">
@@ -116,7 +338,14 @@ export default function CatVsZombiesPage() {
                     Comprobando sesión…
                 </p>
             ) : (
-                user && canInteract && <CharacterCatalog key={`${user.id}:${canInteract}`} canInteract={canInteract} />
+                user &&
+                (canInteract || canManage) && (
+                    <CharacterCatalog
+                        key={`${user.id}:${canInteract}:${canReadGifts}:${canManage}`}
+                        canInteract={canInteract}
+                        canManage={canManage}
+                    />
+                )
             )}
         </section>
     );
