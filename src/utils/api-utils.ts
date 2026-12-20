@@ -1,3 +1,4 @@
+import type { SquadCat, SquadCatIdRequest, SquadCatSkinIdRequest } from "../types/squad-cats/squad-cat";
 import type { ApiErrorResponse, ApiResponse } from "../types/api/api-response";
 import type { ChangePasswordRequest, LoginRequest, SessionResponse, SessionUser } from "../types/auth/session";
 import type {
@@ -50,6 +51,35 @@ export default class ApiUtils {
 
     constructor(send: typeof fetch = globalThis.fetch.bind(globalThis)) {
         this.send = send;
+    }
+
+    /**
+     * Returns the squad cats
+     *
+     * @returns {Promise<ApiResponse<SquadCat[]>>} Squad cats
+     */
+    getSquadCats(): Promise<ApiResponse<SquadCat[]>> {
+        return this.request({ path: "/squad-cats" });
+    }
+
+    /**
+     * Returns a squad cat image
+     *
+     * @param {string} params.id Cat identifier
+     * @returns {Promise<ApiResponse<Blob>>} WebP image
+     */
+    getSquadCatImage({ id }: SquadCatIdRequest): Promise<ApiResponse<Blob>> {
+        return this.request({ path: `/squad-cats/${encodeURIComponent(id)}/image`, binary: true });
+    }
+
+    /**
+     * Returns a squad cat skin image
+     *
+     * @param {string} params.id Skin identifier
+     * @returns {Promise<ApiResponse<Blob>>} WebP image
+     */
+    getSquadCatSkinImage({ id }: SquadCatSkinIdRequest): Promise<ApiResponse<Blob>> {
+        return this.request({ path: `/squad-cat-skins/${encodeURIComponent(id)}/image`, binary: true });
     }
 
     /**
