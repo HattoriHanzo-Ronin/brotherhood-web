@@ -5,7 +5,9 @@ import type {
     CharacterListItem,
     CreateCharacterRequest,
     UpdateCharacterRequest,
-    SaveCharacterImageRequest
+    SaveCharacterImageRequest,
+    InteractionResponse,
+    UpdateInteractionRequest
 } from "../types/cat-vs-zombies/character";
 import type { CreateGiftRequest, Gift, GiftsResponse, UpdateGiftRequest } from "../types/cat-vs-zombies/gift";
 import type { CachedLogPageRequest } from "../types/logs/cached-log-page-request";
@@ -266,6 +268,22 @@ export default class ApiUtils {
             method: "PUT",
             file,
             empty: true
+        });
+    }
+
+    /**
+     * Records an interaction for the current user
+     *
+     * @param {string} params.id Character identifier
+     * @param {string} [params.last_gift_date] Gift date, required when the talk date is omitted
+     * @param {string} [params.last_talk_date] Talk date, required when the gift date is omitted
+     * @returns {Promise<ApiResponse<InteractionResponse>>} Updated interaction dates
+     */
+    updateInteraction({ id, ...body }: UpdateInteractionRequest): Promise<ApiResponse<InteractionResponse>> {
+        return this.request({
+            path: `/town-characters/${encodeURIComponent(id)}/interactions`,
+            method: "PATCH",
+            body
         });
     }
 

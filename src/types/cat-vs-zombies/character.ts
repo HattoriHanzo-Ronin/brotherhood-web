@@ -18,5 +18,12 @@ export type UpdateCharacterRequest = Pick<Character, "id"> &
 
 export type SaveCharacterImageRequest = Pick<Character, "id"> & { readonly file: File };
 
+export type InteractionResponse = CharacterInteraction & { readonly character_id: string };
+export type UpdateInteractionRequest = Pick<Character, "id"> &
+    (
+        | { readonly last_gift_date: string; readonly last_talk_date?: string }
+        | { readonly last_gift_date?: string; readonly last_talk_date: string }
+    );
+
 /** Identifies the character data saved by the editor and an image that needs reloading */
 export type CharacterSaveResult = { readonly character?: Character; readonly imageId?: string };
