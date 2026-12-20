@@ -185,6 +185,20 @@
     border: 0;
 }
 
-.character-shared-gift-editor {
-    margin-block: 1rem;
+.character-editors {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(1.05rem, 2.1vw, 2rem);
+    margin-bottom: 1rem;
+}
+.character-editors > .form-panel {
+    min-inline-size: 0;
+    max-width: none;
+    margin: 0;
+}
+@media (min-width: 60rem) {
+    .character-editors {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }

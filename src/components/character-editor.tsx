@@ -171,7 +171,7 @@ export default function CharacterEditor(props: CharacterEditorProps) {
     }
 
     return (
-        <>
+        <div className="character-editors">
             <form className="form-panel character-editor" method="post" onSubmit={(event) => void handleSubmit(event)}>
                 <h2>{isEditing ? "Editar personaje" : "Añadir personaje"}</h2>
                 <fieldset className="character-editor-fields" disabled={isBusy}>
@@ -272,6 +272,6 @@ export default function CharacterEditor(props: CharacterEditorProps) {
                     onCancel={() => setGiftAction(null)}
                 />
             )}
-        </>
+        </div>
     );
 }
