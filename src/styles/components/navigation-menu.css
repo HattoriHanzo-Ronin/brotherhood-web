@@ -146,3 +146,80 @@ button.app-nav-link {
 .app-settings-panel button.app-logout-action:hover {
     background: color-mix(in srgb, var(--error-text) 24%, var(--surface));
 }
+
+.app-game-navigation-responsive {
+    align-items: center;
+}
+.app-game-navigation-desktop {
+    display: flex;
+    align-self: stretch;
+}
+.app-game-navigation-compact {
+    display: none;
+    min-inline-size: 0;
+}
+.app-game-navigation-toggle {
+    display: inline-flex;
+    width: auto;
+    max-inline-size: 100%;
+    align-items: center;
+    gap: 0.4rem;
+    padding-inline: 0.65rem;
+    color: var(--accent);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+.app-game-navigation-toggle svg {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+}
+.app-game-navigation-toggle span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.app-game-navigation-dropdown {
+    position: fixed;
+    inset: var(--header-height) auto auto var(--navigation-gutter);
+    box-sizing: border-box;
+    inline-size: min(20rem, calc(100% - var(--navigation-gutter) * 2));
+    max-block-size: calc(100dvh - var(--header-height));
+    margin: 0;
+    padding: 0.5rem;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 0.5rem 1.5rem var(--panel-shadow);
+}
+.app-game-navigation-dropdown a {
+    min-block-size: 2.75rem;
+    border-radius: 0.4rem;
+}
+@media (max-width: 48rem) {
+    .app-header:has(.app-game-navigation-responsive) {
+        --navigation-gutter: 0.5rem;
+
+        gap: 0.5rem;
+    }
+    .app-game-navigation-desktop {
+        display: none;
+    }
+    .app-game-navigation-compact {
+        display: flex;
+    }
+}
+@media (max-width: 24rem) {
+    .app-game-navigation-toggle {
+        inline-size: 2.75rem;
+        justify-content: center;
+        padding: 0;
+    }
+    .app-game-navigation-toggle span,
+    .app-game-navigation-toggle .app-game-navigation-chevron {
+        display: none;
+    }
+}
