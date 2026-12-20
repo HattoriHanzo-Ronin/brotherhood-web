@@ -1,7 +1,8 @@
 import type { ApiErrorResponse } from "../api/api-response";
-import type { Character, CharacterListItem } from "./character";
+import type { Character, CharacterListItem, InteractionResponse } from "./character";
 
 export type CharacterPortraitProps = Pick<Character, "id" | "name">;
+export type InteractionDateField = keyof Omit<InteractionResponse, "character_id">;
 
 export type CharacterAction =
     { readonly kind: "create" | "delete" } | { readonly kind: "edit"; readonly character?: Character };
@@ -10,6 +11,7 @@ export type CharacterCatalogProps = {
     readonly canInteract: boolean;
     readonly canManage: boolean;
 };
+export type CharacterInteractionStatus = { readonly talked: boolean; readonly gifted: boolean };
 export type CharacterDeleteFormProps = {
     readonly error: ApiErrorResponse | null;
     readonly isDeleting: boolean;
@@ -25,5 +27,7 @@ type CharacterCardManagement = {
 export type CharacterCardProps = {
     readonly character: CharacterListItem;
     readonly imageVersion: number;
+    readonly interactionStatus?: CharacterInteractionStatus;
+    readonly onInteractionSaved?: (response: InteractionResponse) => void;
     readonly management?: CharacterCardManagement;
 };

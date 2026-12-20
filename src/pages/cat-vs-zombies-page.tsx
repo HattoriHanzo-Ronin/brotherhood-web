@@ -18,7 +18,8 @@ import type {
     CharacterCatalogProps,
     CharacterDeleteFormProps,
     CharacterDeleteTarget,
-    CharacterPortraitProps
+    CharacterPortraitProps,
+    CharacterInteractionStatus
 } from "../types/cat-vs-zombies/character-catalog";
 import type ApiUtils from "../utils/api-utils";
 import UiUtils from "../utils/ui-utils";
@@ -35,6 +36,27 @@ function getGifts(api: ApiUtils) {
 function getCharacterName({ name }: CharacterListItem): string {
     return name;
 }
+function getUtcDate(): string {
+    return new Date().toISOString().slice(0, 10);
+}
+
+function useUtcDate(): string {
+    const [date, setDate] = useState<string>(getUtcDate);
+
+    useEffect(() => {
+        const midnight = new Date();
+        midnight.setUTCHours(24, 0, 0, 0);
+        const timer = setTimeout(() => setDate(getUtcDate()), midnight.getTime() - Date.now());
+        return () => clearTimeout(timer);
+    }, [date]);
+
+    return date;
+}
+
+function getCharacterInteractionStatus({ interaction }: CharacterListItem, date: string): CharacterInteractionStatus {
+    return { talked: interaction?.last_talk_date === date, gifted: interaction?.last_gift_date === date };
+}
+
 function CharacterPortrait(props: CharacterPortraitProps) {
     const { id, name } = props;
     const { executeApiRequest } = useOperationContext();
@@ -70,19 +92,31 @@ function CharacterPortrait(props: CharacterPortraitProps) {
 }
 function CharacterCard(props: CharacterCardProps) {
     const {
-        character: { id, name: characterName, gifts },
+        character: { id, name: characterName, gifts, interaction },
         imageVersion,
+        interactionStatus,
         management
     } = props;
-
     return (
-        <li className="character-card">
+        <li className="character-card" data-talked={interactionStatus?.talked} data-gifted={interactionStatus?.gifted}>
             <div className="character-card-layout">
                 <div className="character-card-heading">
                     <CharacterPortrait id={id} name={characterName} key={imageVersion} />
                     <h2>{characterName}</h2>
                 </div>
                 <div className="character-card-content">
+                    {interactionStatus && (
+                        <dl className="character-details">
+                            <div>
+                                <dt>Última conversación</dt>
+                                <dd>{interaction?.last_talk_date ?? "Sin registro"}</dd>
+                            </div>
+                            <div>
+                                <dt>Último regalo</dt>
+                                <dd>{interaction?.last_gift_date ?? "Sin registro"}</dd>
+                            </div>
+                        </dl>
+                    )}
                     <h3>Regalos</h3>
                     {gifts.length ? (
                         <ul className="character-gifts">
@@ -110,7 +144,6 @@ function CharacterCard(props: CharacterCardProps) {
                     ) : (
                         <p className="character-empty">Sin regalos registrados.</p>
                     )}
-
                     {management && (
                         <div className="form-actions character-card-actions">
                             <button
@@ -173,6 +206,7 @@ function CharacterDeleteForm(props: CharacterDeleteFormProps) {
 
 function CharacterCatalog(props: CharacterCatalogProps) {
     const { canInteract, canManage } = props;
+    const today = useUtcDate();
     const searchTarget = useOutletContext<HTMLDivElement | null>();
     const { executeApiRequest, user } = useOperationContext();
     const { error: deleteError, isSubmitting: isDeleting, submit } = useFormSubmission();
@@ -344,6 +378,9 @@ function CharacterCatalog(props: CharacterCatalogProps) {
                                     key={character.id}
                                     character={character}
                                     imageVersion={imageVersions[character.id] ?? 0}
+                                    interactionStatus={
+                                        canInteract ? getCharacterInteractionStatus(character, today) : undefined
+                                    }
                                     management={
                                         canManage
                                             ? {
