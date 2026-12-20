@@ -1,5 +1,6 @@
 /* eslint eqeqeq: ["warn", "always", { "null": "ignore" }] */
 
+import type { SquadCatCalculationRequest, SquadCatCalculationResult } from "../types/squad-cats/squad-cat-calculation";
 import SQUAD_CAT_EFFECTS from "../config/squad-cats/squad-cat-effects";
 import SQUAD_CAT_RARITIES from "../config/squad-cats/squad-cat-rarities";
 import SQUAD_CAT_STARS from "../config/squad-cats/squad-cat-stars";
@@ -27,6 +28,41 @@ function formatDuration(value: number): string {
 function formatSkillPercentage(value: number, stars: number): string {
     const scaled = value * SQUAD_CAT_STARS[stars].power;
     return formatNumber(stars > 0 ? Math.round(scaled) : scaled);
+}
+
+/**
+ * Returns derived combat statistics
+ *
+ * @param {SquadCat} params.cat Complete base cat
+ * @param {number} params.stars Selected star count
+ * @param {NestedSquadCatSkin|null} params.skin Selected skin record
+ * @returns {SquadCatCalculationResult} Derived statistics
+ */
+export function calculateSquadCat({ cat, stars, skin }: SquadCatCalculationRequest): SquadCatCalculationResult {
+    const { attack, attack_speed, critical_chance, attack_range } = cat;
+    const { attackMultiplier } = SQUAD_CAT_STARS[stars];
+    const baseAttack = attack * attackMultiplier;
+    const skinBonus = skin ? Math.floor((baseAttack * skin.attack_percentage) / 100) : 0;
+    const attackWithSkin = baseAttack + skinBonus;
+
+    return {
+        stats: {
+            attack: {
+                base: baseAttack,
+                skinBonus,
+                equipmentBonus: 0,
+                total: attackWithSkin
+            },
+            attack_speed: {
+                base: attack_speed,
+                skinBonus: 0,
+                equipmentBonus: 0,
+                total: attack_speed
+            },
+            critical_chance: { base: critical_chance, skinBonus: 0, equipmentBonus: 0, total: critical_chance },
+            attack_range: { base: attack_range, skinBonus: 0, equipmentBonus: 0, total: attack_range }
+        }
+    };
 }
 
 function getSkillEffects({ skill, stars }: SquadCatSkillPresentationRequest): SquadCatEffectDisplay[] {
