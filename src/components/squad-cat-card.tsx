@@ -104,7 +104,7 @@ function SquadCatSkill(props: SquadCatSkillProps) {
 
 export default function SquadCatCard(props: SquadCatCardProps) {
     const { cat, imageVersion } = props;
-    const { id, name, rarity, skills } = cat;
+    const { id, name, rarity, skills, skins } = cat;
     const { label: rarityLabel } = SQUAD_CAT_RARITIES[rarity];
 
     return (
@@ -149,6 +149,33 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                         return <SquadCatSkill key={skill.id} skill={skill} stars={0} />;
                     })}
                     {!skills.length && <p className="squad-cat-empty">Sin habilidades registradas.</p>}
+                    <section className="squad-cat-skins">
+                        <h3>Skins</h3>
+                        {skins.length ? (
+                            <ul className="squad-cat-skin-list">
+                                {skins.map(function renderSkin({ id: skinId, name: skinName, attack_percentage }) {
+                                    return (
+                                        <li className="squad-cat-skin" key={skinId}>
+                                            <SquadCatPortrait
+                                                id={skinId}
+                                                name={skinName}
+                                                imageVersion={0}
+                                                kind="skin"
+                                            />
+                                            <div>
+                                                <strong>{skinName}</strong>
+                                                <span className="squad-cat-skin-bonus">
+                                                    +{formatNumber(attack_percentage)} % de ataque
+                                                </span>
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        ) : (
+                            <p className="squad-cat-empty">Sin skins registradas.</p>
+                        )}
+                    </section>
                 </div>
             </div>
         </li>
