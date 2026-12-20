@@ -1,3 +1,4 @@
+import type { GameEvent, CreateEventRequest, UpdateEventRequest } from "../types/events/event";
 import type {
     SquadCat,
     SquadCatIdRequest,
@@ -65,6 +66,37 @@ export default class ApiUtils {
     }
 
     /**
+     * Returns events available for administration
+     * @returns {Promise<ApiResponse<GameEvent[]>>} All events
+     */
+    getEvents(): Promise<ApiResponse<GameEvent[]>> {
+        return this.request({ path: "/cvz-events" });
+    }
+
+    /**
+     * Creates an event
+     * @param {string} params.name Event name
+     * @param {string} params.start_date Inclusive initial date
+     * @param {string} params.end_date Inclusive final date
+     * @returns {Promise<ApiResponse<GameEvent>>} Created event
+     */
+    createEvent(params: CreateEventRequest): Promise<ApiResponse<GameEvent>> {
+        return this.request({ path: "/cvz-events", method: "POST", body: params });
+    }
+
+    /**
+     * Updates an event
+     * @param {string} params.id Event identifier
+     * @param {string} [params.name] Event name
+     * @param {string} [params.start_date] Inclusive initial date
+     * @param {string} [params.end_date] Inclusive final date
+     * @returns {Promise<ApiResponse<GameEvent>>} Updated event
+     */
+    updateEvent({ id, ...body }: UpdateEventRequest): Promise<ApiResponse<GameEvent>> {
+        return this.request({ path: `/cvz-events/${encodeURIComponent(id)}`, method: "PATCH", body });
+    }
+
+    /**
      * Returns the squad cats
      *
      * @returns {Promise<ApiResponse<SquadCat[]>>} Squad cats
@@ -102,6 +134,7 @@ export default class ApiUtils {
      * @param {number} params.attack_speed Attack speed
      * @param {number} params.critical_chance Critical chance
      * @param {number} params.attack_range Attack range
+     * @param {string|null} [params.event_id] Associated event or no event
      * @param {SquadCatSkillInput[]} params.skills Skills
      * @returns {Promise<ApiResponse<SquadCat>>} Saved record
      */
@@ -119,6 +152,7 @@ export default class ApiUtils {
      * @param {number} [params.attack_speed] Attack speed
      * @param {number} [params.critical_chance] Critical chance
      * @param {number} [params.attack_range] Attack range
+     * @param {string|null} [params.event_id] Associated event; null removes it, omission preserves it
      * @param {SquadCatSkillInput[]} [params.skills] Skills
      * @returns {Promise<ApiResponse<SquadCat>>} Saved record
      */
@@ -314,6 +348,7 @@ export default class ApiUtils {
      * Creates a town character
      *
      * @param {string} params.name Character name
+     * @param {string|null} [params.event_id] Associated event or no event
      * @param {CharacterGiftInput[]} params.gifts Gift identifiers and character-specific friendship points
      * @returns {Promise<ApiResponse<Character>>} Created character
      */
@@ -325,8 +360,9 @@ export default class ApiUtils {
      * Updates a town character
      *
      * @param {string} params.id Character identifier
-     * @param {string} [params.name] New character name, required when gifts are omitted
-     * @param {CharacterGiftInput[]} [params.gifts] Replacement gift identifiers and friendship points, required when the name is omitted
+     * @param {string} [params.name] New character name
+     * @param {CharacterGiftInput[]} [params.gifts] Replacement gift identifiers and friendship points
+     * @param {string|null} [params.event_id] Associated event; null removes it, omission preserves it
      * @returns {Promise<ApiResponse<Character>>} Updated character
      */
     updateCharacter({ id, ...body }: UpdateCharacterRequest): Promise<ApiResponse<Character>> {

@@ -1,3 +1,4 @@
+import type { GameEvent } from "../events/event";
 import type SQUAD_CAT_RARITIES from "../../config/squad-cats/squad-cat-rarities";
 
 export type SquadCatRarity = keyof typeof SQUAD_CAT_RARITIES;
@@ -41,12 +42,18 @@ export type SquadCatStats = {
 };
 export type SquadCatSkin = { id: string; cat_id: string; name: string; attack_percentage: number };
 export type NestedSquadCatSkin = Omit<SquadCatSkin, "cat_id">;
-export type SquadCat = SquadCatStats & { id: string; skills: SquadCatSkill[]; skins: NestedSquadCatSkin[] };
+export type SquadCat = SquadCatStats & {
+    id: string;
+    skills: SquadCatSkill[];
+    skins: NestedSquadCatSkin[];
+    event_id: string | null;
+    event: GameEvent | null;
+};
 
 export type SquadCatIdRequest = { readonly id: string };
 export type SquadCatSkinIdRequest = Pick<SquadCatSkin, "id">;
 
-export type CreateSquadCatRequest = SquadCatStats & { skills: SquadCatSkillInput[] };
+export type CreateSquadCatRequest = SquadCatStats & { skills: SquadCatSkillInput[]; event_id?: string | null };
 export type UpdateSquadCatRequest = SquadCatIdRequest & Partial<CreateSquadCatRequest>;
 export type SquadCatSaveResult = { cat?: SquadCat; imageId?: string };
 export type SaveSquadCatImageRequest = SquadCatIdRequest & { readonly file: File };
