@@ -47,10 +47,15 @@ export type SquadCatSkillFieldsProps = {
 };
 export type SquadCatCardProps = {
     readonly cat: SquadCat;
+    readonly canManage: boolean;
+    readonly disabled: boolean;
     readonly imageVersion: number;
+    readonly onEdit: () => void;
+    readonly onDelete: () => void;
 };
 export type SquadCatCatalogProps = {
     readonly canList: boolean;
+    readonly canManage: boolean;
 };
 export type SquadCatAction = { kind: "create" | "edit"; cat?: SquadCat };
 export type SquadCatFiltersProps = {
