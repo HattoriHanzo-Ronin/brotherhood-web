@@ -20,10 +20,12 @@ export default function SettingsMenu() {
         ADMIN_USERS: { path: usersPath, label: usersLabel },
         ADMIN_LOGS: { path: logsPath, label: logsLabel },
         CAT_VS_ZOMBIES: { path: catalogPath },
-        SQUAD_CATS: { path: squadPath }
+        SQUAD_CATS: { path: squadPath },
+        FORUM: { path: forumPath }
     } = NAVIGATION_ROUTES;
 
     const isSquadPage = useMatch(squadPath) !== null;
+    const isForumPage = useMatch(`${forumPath}/*`) !== null;
 
     if (isRestoringSession) {
         return null;
@@ -54,7 +56,7 @@ export default function SettingsMenu() {
     function toggleAdministration() {
         setAdministrationMode(!isAdministrationMode);
         closeMenu();
-        if (!isAdministrationMode) {
+        if (!isAdministrationMode && !isForumPage) {
             void navigate(isSquadPage ? squadPath : catalogPath);
         }
     }

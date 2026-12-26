@@ -10,6 +10,9 @@ import AdminLogsPage from "./pages/admin-logs-page";
 import AdminUsersPage from "./pages/admin-users-page";
 import SquadCatsPage from "./pages/squad-cats-page";
 import CatVsZombiesPage from "./pages/cat-vs-zombies-page";
+import ForumPage from "./pages/forum-page";
+import ForumCategoryPage from "./pages/forum-category-page";
+import ForumThreadPage from "./pages/forum-thread-page";
 import LoginPage from "./pages/login-page";
 import NotFoundPage from "./pages/not-found-page";
 import SettingsPage from "./pages/settings-page";
@@ -19,18 +22,21 @@ function NavigationLayout() {
     const {
         CAT_VS_ZOMBIES: { path },
         SQUAD_CATS: { path: squadPath },
+        FORUM: { path: forumPath },
         ADMIN_USERS: { path: usersPath, label: usersLabel }
     } = NAVIGATION_ROUTES;
     const isCatalog = useMatch(path) !== null;
     const isSquadPage = useMatch(squadPath) !== null;
+    const isForumPage = useMatch(`${forumPath}/*`) !== null;
+    const showGameNavigation = isCatalog || isSquadPage || isForumPage;
     const isUsersPage = useMatch(usersPath) !== null;
     const [searchTarget, setSearchTarget] = useState<HTMLDivElement | null>(null);
 
     return (
         <div className="app-shell" data-theme={mode}>
             <NavigationMenu>
-                {(isCatalog || isSquadPage) && <GameNavigation />}
-                {!isCatalog && !isSquadPage && (
+                {showGameNavigation && <GameNavigation />}
+                {!showGameNavigation && (
                     <nav className="app-game-navigation" aria-label="Navegación principal">
                         <NavLink to={path} end>
                             Inicio
@@ -52,11 +58,12 @@ function NavigationLayout() {
 }
 
 export default function App() {
-    const { admin } = USER_ROLE;
+    const { admin, forum } = USER_ROLE;
     const {
         CAT_VS_ZOMBIES: { path: catalogPath },
         SQUAD_CATS: { path: squadPath },
         LOGIN: { path: loginPath },
+        FORUM: { path: forumPath },
         SETTINGS: { path: settingsPath },
         ADMIN_USERS: { path: usersPath },
         ADMIN_LOGS: { path: logsPath }
@@ -71,6 +78,11 @@ export default function App() {
                 <Route path={loginPath} element={<LoginPage />} />
                 <Route element={<ProtectedRoute />}>
                     <Route path={settingsPath} element={<SettingsPage />} />
+                </Route>
+                <Route element={<ProtectedRoute role={forum} />}>
+                    <Route path={forumPath} element={<ForumPage />} />
+                    <Route path={`${forumPath}/categorias/:categoryId`} element={<ForumCategoryPage />} />
+                    <Route path={`${forumPath}/hilos/:threadId`} element={<ForumThreadPage />} />
                 </Route>
                 <Route element={<ProtectedRoute role={admin} />}>
                     <Route path={usersPath} element={<AdminUsersPage />} />
