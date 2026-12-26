@@ -2,39 +2,13 @@
     padding-inline: clamp(0.85rem, 1vw, 1.1rem);
 }
 
-.user-editor,
+.admin-users-page .user-editor,
 .admin-users-list {
     margin-top: 1rem;
 }
 
-.user-editor {
+.admin-users-page .user-editor {
     max-width: 35rem;
-}
-
-.user-permissions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    margin: 0;
-    border: 1px solid var(--border);
-    border-radius: 0.55rem;
-}
-
-.user-permissions .api-feedback-error {
-    flex-basis: 100%;
-}
-
-.user-checkbox {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-}
-
-.user-checkbox input {
-    width: 1rem;
-    height: 1rem;
-    margin: 0;
-    accent-color: var(--accent);
 }
 
 .admin-users-list {
@@ -42,7 +16,7 @@
 
     display: grid;
     grid-template-columns: repeat(
-        auto-fit,
+        auto-fill,
         minmax(min(100%, max(17rem, calc((100% - 2 * var(--user-grid-gap)) / 3))), 1fr)
     );
     gap: var(--user-grid-gap);

@@ -3,6 +3,8 @@ import type { SubmitEvent } from "react";
 import ApiFeedback from "../components/api-feedback";
 import PasswordInput from "../components/password-input";
 import { useOperationContext } from "../components/operation-provider";
+import UserEditor from "../components/user-editor";
+import USER_ROLE from "../config/auth/user-role";
 import NAVIGATION_ROUTES from "../config/navigation/navigation-routes";
 import useFormSubmission from "../hooks/use-form-submission";
 import type { UsernameFormProps } from "../types/auth/settings";
@@ -117,6 +119,7 @@ function PasswordForm() {
 }
 
 export default function SettingsPage() {
+    const { admin } = USER_ROLE;
     const { user } = useOperationContext();
 
     if (!user) {
@@ -128,6 +131,7 @@ export default function SettingsPage() {
             <h1>{NAVIGATION_ROUTES.SETTINGS.label}</h1>
             <UsernameForm key={user.id} user={user} />
             <PasswordForm key={user.id} />
+            {user.roles.includes(admin) && user.scope?.includes(admin) && <UserEditor key={user.id} account={user} />}
         </section>
     );
 }

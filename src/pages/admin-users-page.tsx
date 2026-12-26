@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, useOutletContext } from "react-router";
-import USER_ROLE from "../config/auth/user-role";
 import NAVIGATION_ROUTES from "../config/navigation/navigation-routes";
 import SOCKET_ENTITY from "../config/socket/socket-entity";
 import useApiList from "../hooks/use-api-list";
@@ -23,7 +22,8 @@ function getUsername({ username }: UserRecord): string {
 }
 
 function UsersManagement(props: UsersManagementProps) {
-    const { id: adminId, scope } = props.admin;
+    const { admin } = props;
+    const { id: adminId } = admin;
     const searchTarget = useOutletContext<HTMLDivElement | null>();
     const { executeApiRequest, authManager } = useOperationContext();
     const { error: deleteError, isSubmitting: isDeleting, submit } = useFormSubmission();
@@ -31,7 +31,6 @@ function UsersManagement(props: UsersManagementProps) {
     const [editor, setEditor] = useState<UserEdit | null>(null);
     const [notice, setNotice] = useState<string>("");
     const [users, setUsers] = useState<readonly UserRecord[]>([]);
-    const canAssignPermissions = scope?.includes(USER_ROLE.admin) ?? false;
     const isBusy = isDeleting || !!editor;
 
     function selectEditor(selection: UserEdit) {
@@ -112,7 +111,7 @@ function UsersManagement(props: UsersManagementProps) {
                     key={editor.kind === "edit" ? editor.user.id : "create"}
                     user={editor.kind === "edit" ? editor.user : undefined}
                     users={result.data}
-                    canAssignPermissions={canAssignPermissions}
+                    administrator={admin}
                     onSaved={saveUser}
                     onCancel={() => setEditor(null)}
                 />
