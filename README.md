@@ -45,10 +45,10 @@ The current version establishes the themed shell, shared API/form infrastructure
 | Authentication       | Cookie-based login, session restoration, renewal and logout                                                                             |
 | Access control       | Reusable role/scope guard and account-scoped administration mode                                                                        |
 | Password fields      | Accessible show/hide control shared by credential inputs                                                                                |
-| Account settings     | Update the current username and password with shared API feedback and session synchronization                                           |
+| Account settings     | Independent profile forms and superadmin self-permissions with session renewal                                                          |
 | Notifications        | Same-origin users channel for ADMIN, plus shared-gift notifications for ADMIN and CVZ                                                   |
 | List infrastructure  | Immediate HTTP loading, optional socket signals, Data-Version checks and mutation-safe refresh                                          |
-| User administration  | Scope-filtered listing, creation, editing, deletion and permission controls                                                             |
+| User administration  | Scope-filtered cards, separate general/clan sections, role assignment and confirmed deletion                                            |
 | Name search          | Reusable header search with case/accent-insensitive matching and a clear control                                                        |
 | Linked accounts      | Select an existing main account by name and display main/secondary account names                                                        |
 | Log inspection       | Full ADMIN access, UTC dates, severity filters, pagination, details and conditional refresh                                             |
@@ -62,13 +62,13 @@ The current version establishes the themed shell, shared API/form infrastructure
 | Squad administration | Create/edit/delete cats and complete skills; independently create/edit/delete skins and upload their WebP images                        |
 | Squad catalog        | CVZ-only squad cats, rarity filters, shared name search, WebP portraits, base statistics, skills and nested skins                       |
 | Town filtering       | Combined name, daily interaction and available gift filters; gifts ordered by cost                                                      |
-
-| Home portal | Wiki and Eventos sections with linked category headings and four compact thread previews per category |
-| Forum | FORUM-only groups, categories, threads and replies with title search and pagination |
-| Moderation | ADMIN + FORUM in administration mode can manage structure, restrict thread creation and close or reopen threads |
-| Message editing | Shared visual editor with inline formatting, emojis and Markdown source mode |
-| Forum images | JPEG, PNG and WebP uploads linked to posts, partial retries and inline image references |
-| Dialogs | Shared modal container for event editing and confirmed catalog/forum deletion |
+| CVZ clan             | Independent membership creation/updates, precise progression counters and per-member Markdown copy                                      |
+| Home portal          | Wiki and Eventos sections with linked category headings and four compact thread previews per category                                   |
+| Forum                | FORUM-only groups, categories, threads and replies with title search and pagination                                                     |
+| Moderation           | ADMIN + FORUM in administration mode can manage structure, restrict thread creation and close or reopen threads                         |
+| Message editing      | Shared visual editor with inline formatting, emojis and Markdown source mode                                                            |
+| Forum images         | JPEG, PNG and WebP uploads linked to posts, partial retries and inline image references                                                 |
+| Dialogs              | Shared modal container for event editing and confirmed catalog/forum deletion                                                           |
 
 The interface is in Spanish. The main page is the portal, with navigation to “Personajes del pueblo”, “Gatos” and “Foro”.
 
@@ -294,7 +294,7 @@ The username form trims the submitted name and skips unchanged values. It sends 
 
 The password form sends `{ currentPassword, newPassword }` to `PATCH /users/password`. A successful empty response clears the password fields and shows a confirmation. Failed submissions retain the fields and display the API's error details.
 
-Account update permissions, including limited administration scopes, remain enforced by the API. These screens do not add administrative user-management actions.
+Superadministrators with both the ADMIN role and ADMIN in scope also have a permissions form in personal settings. It submits only their own roles and scope, preserves the protected ADMIN selections and renews the session after a successful update. Account update permissions remain enforced by the API.
 
 ### WebSocket session lifecycle
 
@@ -318,11 +318,31 @@ The administrative users screen uses this hook with the `users` entity. The town
 
 ### Administrative user management
 
-`/admin/users` loads users immediately and displays responsive cards, with up to three columns on wide screens. The API determines which accounts are visible within the administrator's scope. Each card shows its username, active state and the roles/scope supplied by the API. A plus button opens creation; existing accounts can be edited or deleted. The signed-in account links to personal settings instead of the administrative editor.
+/admin/users loads users immediately and displays up to three columns on wide screens. Empty grid columns retain their space when only one account is listed. The API determines which accounts are visible within the administrator's scope. Each card separates general account information from Clan Cat vs Zombies. A plus button opens creation and existing accounts can be edited or deleted. The signed-in account links to personal settings for its general account changes.
 
-`UserEditor` reuses password visibility and shared field/general API feedback. Creation includes a password; editing omits an empty password. Only administrators whose scope includes ADMIN can assign roles or scope. Existing protected ADMIN role/scope checkboxes remain disabled. These controls reflect the interface policy; authorization and validation remain in the API.
+UserEditor reuses password visibility and shared field/general API feedback. Creation includes a password and editing omits an empty password. Superadministrators can assign all available roles and edit scope for ADMIN accounts. Limited administrators choose roles from their own scope, with the user's returned roles preselected. Role changes submit the complete selection in roles. Limited administrators omit scope from their requests. Protected ADMIN selections remain disabled. The API applies authorization and validation.
 
 Successful saves immediately replace/add the returned record and sort by username; deletion removes the returned ID. Both revalidate through the shared list hook. Deletion requires confirmation, with a separate warning for deleting the current account. After a successful self-deletion, `AuthUtils.closeDeletedAccount` attempts logout and clears the same session if revocation fails; it preserves a newer session generation.
+
+### CVZ clan membership and progression
+
+User reads can include cvz_clan_data. Its absence means the account has no membership, while an object containing zero counters represents an existing member. ApiUtils maps the versioned users response into the shared list result and retains support for older direct arrays.
+
+The clan section displays the last update, contributed experience, officer status, last officer departure date, maximum wave and maximum power. Experience, wave and power use dots as thousands separators in the listing and the copied Markdown. BIGINT counters remain decimal strings in forms and requests, preserving values beyond JavaScript's safe integer range.
+
+Only accounts with both ADMIN and CVZ can create or update clan membership. The account editor and clan editor have separate forms, endpoints, submission feedback and save buttons. Existing users can receive membership through POST /cvz-clan-members. Existing members are updated through PATCH /cvz-clan-members/:id, where the path ID is the owning user ID. Editing sends changed fields only, including zero and false. An unchanged clan form skips the mutation.
+
+The API controls last_updated and last_officer_date. The web uses the returned dates and never sends them as editable fields. Saved progression updates the matching user's cvz_clan_data and revalidates the list. Membership conflicts refresh users and switch between creation and editing according to the refreshed membership. Field validation failures retain the input and display the API's messages.
+
+The clan heading includes a copy button that writes a Markdown heading for the member followed by a list of progression fields. The copied text uses the same formatted numbers as the card and has no generic table headers. Clipboard failures show feedback beside the section.
+
+Clan mutations and user reads include cookies through credentials set to include. Clan routes share the development and preview proxy target. The existing users WebSocket entity refreshes membership changes using string versions and the same list subscription.
+
+| Method | Path                  | Purpose                                  |
+| ------ | --------------------- | ---------------------------------------- |
+| GET    | /users                | Versioned users with optional clan data  |
+| POST   | /cvz-clan-members     | Create membership for an existing user   |
+| PATCH  | /cvz-clan-members/:id | Update the member's editable progression |
 
 ### Linked accounts
 
@@ -524,7 +544,7 @@ To apply formatting:
 pnpm format
 ```
 
-Run `pnpm test` for the Node test suite, which covers zero-star skill rendering, precise Phantom attack, API skin percentages, attack-only star scaling and percentage equipment without early rounding, plus event request payloads, date-only fields, explicit relationship removal, API validation feedback and event display names. Other workflows retain the focused verification checks described below. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh. Controlled browser fixtures verify administrative user creation, editing, confirmed deletion and self-deletion, ADMIN role/scope behavior, API feedback, shared search and clearing, socket-driven refresh with an active query, desktop columns and mobile layout. Focused API/session checks verify CRUD payloads, encoded deletion paths and cleanup without clearing a newer session. Linked-account checks cover creation, changes, unchanged-field omission, explicit unlinking, candidate exclusions, unavailable-account fallbacks, API errors and list refresh while searching. Log checks cover conditional 304 responses and metadata preservation, full-ADMIN eligibility, filters, details, refresh, pagination boundaries, stale results and account-specific cache isolation. Town checks cover CVZ access and request gating, restoration/loading, gift costs and empty/error states, shared search, root/navigation behavior, HTTP proxying and stable one-card widths. Controlled forum fixtures cover administration-mode gates, group/category drafts, lock changes, title search, visual and Markdown editing, binary uploads, partial retries and inline image layout. Portal fixtures verify category sections, creation-date ordering, initial-post previews, access guards and responsive cards. These checks complement interoperability testing against a deployed backend.
+Run `pnpm test` for the Node test suite, which covers zero-star skill rendering, precise Phantom attack, API skin percentages, attack-only star scaling and percentage equipment without early rounding, plus event request payloads, date-only fields, explicit relationship removal, API validation feedback and event display names. Other workflows retain the focused verification checks described below. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh. Controlled browser fixtures verify administrative user creation, editing, confirmed deletion and self-deletion, ADMIN role/scope behavior, API feedback, shared search and clearing, socket-driven refresh with an active query, desktop columns and mobile layout. Focused API/session checks verify CRUD payloads, encoded deletion paths and cleanup without clearing a newer session. Linked-account checks cover creation, changes, unchanged-field omission, explicit unlinking, candidate exclusions, unavailable-account fallbacks, API errors and list refresh while searching. Log checks cover conditional 304 responses and metadata preservation, full-ADMIN eligibility, filters, details, refresh, pagination boundaries, stale results and account-specific cache isolation. Town checks cover CVZ access and request gating, restoration/loading, gift costs and empty/error states, shared search, root/navigation behavior, HTTP proxying and stable one-card widths. Controlled forum fixtures cover administration-mode gates, group/category drafts, lock changes, title search, visual and Markdown editing, binary uploads, partial retries and inline image layout. Portal fixtures verify category sections, creation-date ordering, initial-post previews, access guards and responsive cards. Controlled user/clan fixtures also cover scope-limited role choices, superadmin controls, versioned user responses, independent save buttons, exact BIGINT payloads, zero and false edits, membership conflicts, Markdown copy and mobile layout. These checks complement interoperability testing against a deployed backend.
 
 Focused shared-gift checks verify the versioned JSON snapshot, string versions above JavaScript’s safe integer range, duplicate-version suppression, queued notices during reads, stale-response rejection after local mutations and forced refresh after reconnect. Browser fixtures cover independent gift saves, character-specific points, API error retention, dual-role permissions and responsive form/selection grids. The shared list-hook regression checks also pass.
 
@@ -555,6 +575,8 @@ brotherhood-web/
 |   |   |-- forum-thread.tsx
 |   |   |-- forum-message-editor.tsx
 |   |   |-- portal-feed.tsx
+|   |   |-- cvz-clan-editor.tsx
+|   |   |-- cvz-clan-section.tsx
 |   |   |-- character-editor.tsx
 |   |   |-- game-navigation.tsx
 |   |   |-- gift-editor.tsx
@@ -678,7 +700,7 @@ brotherhood-web/
 
 ## Scope and verification notes
 
-- The implemented routes are the home portal, forum, town and squad cat catalogs, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion and shared-gift creation/editing are included. WebP character portraits and image uploads are included. Daily conversations/gifts are included. Global gift deletion and standalone gift-association actions remain outside this version. The squad-cat catalog includes cat/skin administration and star/skin simulation. Squad membership and global equipment are included; visible power remains outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and squad-cat sockets are not introduced.
+- The implemented routes are the home portal, forum, town and squad cat catalogs, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion and shared-gift creation/editing are included. WebP character portraits and image uploads are included. Daily conversations/gifts are included. Global gift deletion and standalone gift-association actions remain outside this version. The squad-cat catalog includes cat/skin administration and star/skin simulation. Squad membership and global equipment are included; visible power remains outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User cards include general information and independent CVZ clan progression. User lists consume the notification channel and list hook; character and squad-cat sockets are not introduced.
 - The system theme controls the shared shell, header, backgrounds and catalog cards. The former collection placeholder and its stylesheet have been removed.
 - The build generates static assets. Production hosting and server deployment are separate responsibilities.
 
