@@ -6,15 +6,23 @@ import NAVIGATION_ROUTES from "../config/navigation/navigation-routes";
 
 export default function GameNavigation() {
     const {
+        PORTAL: { path: portalPath, label: portalLabel },
         CAT_VS_ZOMBIES: { path },
         FORUM: { path: forumPath, label: forumLabel },
         SQUAD_CATS: { path: squadPath, label: squadLabel }
     } = NAVIGATION_ROUTES;
+    const isPortalPage = useMatch(portalPath) !== null;
     const isSquadPage = useMatch(squadPath) !== null;
     const isForumPage = useMatch(`${forumPath}/*`) !== null;
     const { user } = useOperationContext();
     const canReadForum = user?.roles.includes(USER_ROLE.forum);
-    const activeLabel = isForumPage ? forumLabel : isSquadPage ? squadLabel : "Personajes del pueblo";
+    const activeLabel = isPortalPage
+        ? portalLabel
+        : isForumPage
+          ? forumLabel
+          : isSquadPage
+            ? squadLabel
+            : "Personajes del pueblo";
     const id = useId();
     const menu = useRef<HTMLElement>(null);
     const closeMenu = useCallback(() => menu.current?.hidePopover(), []);
@@ -26,6 +34,9 @@ export default function GameNavigation() {
 
     const links = (
         <>
+            <NavLink to={portalPath} end onClick={closeMenu}>
+                {portalLabel}
+            </NavLink>
             <NavLink to={path} end onClick={closeMenu}>
                 Personajes del pueblo
             </NavLink>

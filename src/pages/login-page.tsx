@@ -11,7 +11,7 @@ import "../styles/pages/login-page.css";
 const LOGIN_FIELDS = ["username", "password"] as const;
 
 export default function LoginPage() {
-    const { LOGIN, CAT_VS_ZOMBIES } = NAVIGATION_ROUTES;
+    const { LOGIN, PORTAL } = NAVIGATION_ROUTES;
     const { authManager, isRestoringSession, user } = useOperationContext();
     const { error, isSubmitting, submit } = useFormSubmission();
 
@@ -20,7 +20,7 @@ export default function LoginPage() {
     }
 
     if (user) {
-        return <Navigate to={CAT_VS_ZOMBIES.path} replace />;
+        return <Navigate to={PORTAL.path} replace />;
     }
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
