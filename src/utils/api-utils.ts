@@ -1,3 +1,20 @@
+import type { ForumImage, ForumImageRequest, ForumImageUpload } from "../types/forum/forum-image";
+import type {
+    ForumGroup,
+    ForumCategory,
+    ForumThread,
+    ForumPost,
+    ForumPageResult,
+    ForumThreadQuery,
+    ForumPostQuery,
+    ForumGroupInput,
+    ForumCategoryInput,
+    ForumThreadInput,
+    ForumPostInput,
+    ForumThreadChanges,
+    ForumUpdate,
+    ForumId
+} from "../types/forum/forum";
 import type { GameEvent, CreateEventRequest, UpdateEventRequest } from "../types/events/event";
 import type {
     SquadCat,
@@ -63,6 +80,259 @@ export default class ApiUtils {
 
     constructor(send: typeof fetch = globalThis.fetch.bind(globalThis)) {
         this.send = send;
+    }
+
+    /**
+     * Returns images attached to a forum post
+     *
+     * @param {string} params.id Post identifier
+     * @returns {Promise<ApiResponse<ForumImage[]>>} Post attachments
+     */
+    getForumImages({ id }: ForumId): Promise<ApiResponse<ForumImage[]>> {
+        return this.request({ path: `/forum-posts/${encodeURIComponent(id)}/images` });
+    }
+
+    /**
+     * Uploads an image to a forum post
+     *
+     * @param {string} params.id Post identifier
+     * @param {File} params.file JPEG, PNG or WebP file
+     * @returns {Promise<ApiResponse<ForumImage>>} Saved attachment
+     */
+    uploadForumImage({ id, file }: ForumImageUpload): Promise<ApiResponse<ForumImage>> {
+        return this.request({ path: `/forum-posts/${encodeURIComponent(id)}/images`, method: "POST", file });
+    }
+
+    /**
+     * Returns a forum attachment
+     *
+     * @param {string} params.id Post identifier
+     * @param {string} params.userId Uploader identifier
+     * @param {string} params.imageId Image identifier
+     * @returns {Promise<ApiResponse<Blob>>} WebP image
+     */
+    getForumImage({ id, userId, imageId }: ForumImageRequest): Promise<ApiResponse<Blob>> {
+        return this.request({
+            path: `/forum-posts/${encodeURIComponent(id)}/images/${encodeURIComponent(userId)}/${encodeURIComponent(imageId)}`,
+            binary: true
+        });
+    }
+
+    /**
+     * Deletes a forum attachment
+     *
+     * @param {string} params.id Post identifier
+     * @param {string} params.userId Uploader identifier
+     * @param {string} params.imageId Image identifier
+     * @returns {Promise<ApiResponse<void>>} Deletion result
+     */
+    deleteForumImage({ id, userId, imageId }: ForumImageRequest): Promise<ApiResponse<void>> {
+        return this.request({
+            path: `/forum-posts/${encodeURIComponent(id)}/images/${encodeURIComponent(userId)}/${encodeURIComponent(imageId)}`,
+            method: "DELETE",
+            empty: true
+        });
+    }
+
+    /**
+     * Returns forum groups
+     *
+     * @returns {Promise<ApiResponse<ForumGroup[]>>} API response
+     */
+    getForumGroups(): Promise<ApiResponse<ForumGroup[]>> {
+        return this.request({ path: "/forum-groups" });
+    }
+
+    /**
+     * Creates a forum group
+     *
+     * @param {ForumGroupInput} body Complete group creation fields
+     * @returns {Promise<ApiResponse<ForumGroup>>} API response
+     */
+    createForumGroup(body: ForumGroupInput): Promise<ApiResponse<ForumGroup>> {
+        return this.request({ path: "/forum-groups", method: "POST", body });
+    }
+
+    /**
+     * Updates a forum group
+     *
+     * @param {string} params.id Group identifier
+     * @param {Partial<ForumGroupInput>} params.changes Editable group fields
+     * @returns {Promise<ApiResponse<ForumGroup>>} API response
+     */
+    updateForumGroup({ id, changes }: ForumUpdate<Partial<ForumGroupInput>>): Promise<ApiResponse<ForumGroup>> {
+        return this.request({ path: `/forum-groups/${encodeURIComponent(id)}`, method: "PATCH", body: changes });
+    }
+
+    /**
+     * Deletes a forum group
+     *
+     * @param {string} params.id Group identifier
+     * @returns {Promise<ApiResponse<ForumId>>} API response
+     */
+    deleteForumGroup({ id }: ForumId): Promise<ApiResponse<ForumId>> {
+        return this.request({ path: `/forum-groups/${encodeURIComponent(id)}`, method: "DELETE" });
+    }
+
+    /**
+     * Returns forum categories
+     *
+     * @returns {Promise<ApiResponse<ForumCategory[]>>} API response
+     */
+    getForumCategories(): Promise<ApiResponse<ForumCategory[]>> {
+        return this.request({ path: "/forum-categories" });
+    }
+
+    /**
+     * Creates a forum category
+     *
+     * @param {ForumCategoryInput} body Complete category creation fields
+     * @returns {Promise<ApiResponse<ForumCategory>>} API response
+     */
+    createForumCategory(body: ForumCategoryInput): Promise<ApiResponse<ForumCategory>> {
+        return this.request({ path: "/forum-categories", method: "POST", body });
+    }
+
+    /**
+     * Updates a forum category
+     *
+     * @param {string} params.id Category identifier
+     * @param {Partial<ForumCategoryInput>} params.changes Editable category fields
+     * @returns {Promise<ApiResponse<ForumCategory>>} API response
+     */
+    updateForumCategory({
+        id,
+        changes
+    }: ForumUpdate<Partial<ForumCategoryInput>>): Promise<ApiResponse<ForumCategory>> {
+        return this.request({ path: `/forum-categories/${encodeURIComponent(id)}`, method: "PATCH", body: changes });
+    }
+
+    /**
+     * Deletes a forum category
+     *
+     * @param {string} params.id Category identifier
+     * @returns {Promise<ApiResponse<ForumId>>} API response
+     */
+    deleteForumCategory({ id }: ForumId): Promise<ApiResponse<ForumId>> {
+        return this.request({ path: `/forum-categories/${encodeURIComponent(id)}`, method: "DELETE" });
+    }
+
+    /**
+     * Returns a forum thread
+     *
+     * @param {string} params.id Thread identifier
+     * @returns {Promise<ApiResponse<ForumThread>>} API response
+     */
+    getForumThread({ id }: ForumId): Promise<ApiResponse<ForumThread>> {
+        return this.request({ path: `/forum-threads/${encodeURIComponent(id)}` });
+    }
+
+    /**
+     * Creates a forum thread
+     *
+     * @param {ForumThreadInput} body Complete thread creation fields
+     * @returns {Promise<ApiResponse<ForumThread>>} API response
+     */
+    createForumThread(body: ForumThreadInput): Promise<ApiResponse<ForumThread>> {
+        return this.request({ path: "/forum-threads", method: "POST", body });
+    }
+
+    /**
+     * Updates a forum thread
+     *
+     * @param {string} params.id Thread identifier
+     * @param {ForumThreadChanges} params.changes Editable thread fields
+     * @returns {Promise<ApiResponse<ForumThread>>} API response
+     */
+    updateForumThread({ id, changes }: ForumUpdate<ForumThreadChanges>): Promise<ApiResponse<ForumThread>> {
+        return this.request({ path: `/forum-threads/${encodeURIComponent(id)}`, method: "PATCH", body: changes });
+    }
+
+    /**
+     * Deletes a forum thread
+     *
+     * @param {string} params.id Thread identifier
+     * @returns {Promise<ApiResponse<ForumId>>} API response
+     */
+    deleteForumThread({ id }: ForumId): Promise<ApiResponse<ForumId>> {
+        return this.request({ path: `/forum-threads/${encodeURIComponent(id)}`, method: "DELETE" });
+    }
+
+    /**
+     * Creates a forum post
+     *
+     * @param {ForumPostInput} body Complete post creation fields
+     * @returns {Promise<ApiResponse<ForumPost>>} API response
+     */
+    createForumPost(body: ForumPostInput): Promise<ApiResponse<ForumPost>> {
+        return this.request({ path: "/forum-posts", method: "POST", body });
+    }
+
+    /**
+     * Updates a forum post
+     *
+     * @param {string} params.id Post identifier
+     * @param {Pick<ForumPost, "content">} params.changes Editable post content
+     * @returns {Promise<ApiResponse<ForumPost>>} API response
+     */
+    updateForumPost({ id, changes }: ForumUpdate<Pick<ForumPost, "content">>): Promise<ApiResponse<ForumPost>> {
+        return this.request({ path: `/forum-posts/${encodeURIComponent(id)}`, method: "PATCH", body: changes });
+    }
+
+    /**
+     * Deletes a forum post
+     *
+     * @param {string} params.id Post identifier
+     * @returns {Promise<ApiResponse<ForumId>>} API response
+     */
+    deleteForumPost({ id }: ForumId): Promise<ApiResponse<ForumId>> {
+        return this.request({ path: `/forum-posts/${encodeURIComponent(id)}`, method: "DELETE" });
+    }
+
+    /**
+     * Returns a page of forum threads
+     *
+     * @param {string} params.category_id Category identifier
+     * @param {number} params.page Page number
+     * @param {ForumSort} params.sort Thread ordering
+     * @param {string} [params.search] Partial thread title
+     * @param {number} [params.limit] Page size
+     * @returns {Promise<ApiResponse<ForumPageResult<ForumThread>>>} API response
+     */
+    listForumThreads({
+        category_id,
+        page,
+        sort,
+        search,
+        limit
+    }: ForumThreadQuery): Promise<ApiResponse<ForumPageResult<ForumThread>>> {
+        const query = new URLSearchParams({ category_id, page: String(page), sort });
+        if (search) {
+            query.set("search", search);
+        }
+
+        if (limit !== undefined) {
+            query.set("limit", String(limit));
+        }
+
+        return this.request({ path: `/forum-threads?${query}` });
+    }
+
+    /**
+     * Returns a page of forum posts
+     *
+     * @param {string} params.thread_id Thread identifier
+     * @param {number} params.page Page number
+     * @param {number} [params.limit] Page size
+     * @returns {Promise<ApiResponse<ForumPageResult<ForumPost>>>} API response
+     */
+    listForumPosts({ thread_id, page, limit }: ForumPostQuery): Promise<ApiResponse<ForumPageResult<ForumPost>>> {
+        const query = new URLSearchParams({ thread_id, page: String(page) });
+        if (limit !== undefined) {
+            query.set("limit", String(limit));
+        }
+
+        return this.request({ path: `/forum-posts?${query}` });
     }
 
     /**
