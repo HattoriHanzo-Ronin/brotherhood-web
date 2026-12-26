@@ -1,9 +1,12 @@
+import type { SessionUser } from "../auth/session";
 import type { UserRecord } from "./user-record";
 
-export type UserEditorProps = {
+type ManagedUserEditorProps = {
     readonly user?: UserRecord;
     readonly users: readonly UserRecord[];
-    readonly canAssignPermissions: boolean;
+    readonly administrator: SessionUser;
     readonly onSaved: (user: UserRecord) => void;
     readonly onCancel: () => void;
 };
+
+export type UserEditorProps = ManagedUserEditorProps | { readonly account: SessionUser };
