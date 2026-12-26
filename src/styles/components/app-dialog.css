@@ -1,0 +1,46 @@
+.app-dialog {
+    box-sizing: border-box;
+    inline-size: min(36rem, calc(100% - 2rem));
+    max-block-size: calc(100dvh - 2rem);
+    padding: 0;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1.25rem 3.75rem var(--panel-shadow);
+}
+
+.app-dialog::backdrop {
+    background: rgb(0 0 0 / 65%);
+}
+
+.app-dialog-content {
+    display: grid;
+    gap: 1rem;
+    padding: clamp(1rem, 3vw, 1.75rem);
+    overflow-wrap: anywhere;
+}
+
+.app-dialog-content h2 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.app-dialog-description {
+    margin: 0;
+    color: var(--text-muted);
+}
+
+.confirmation-actions {
+    justify-content: flex-end;
+}
+
+.confirmation-actions .confirmation-danger {
+    border-color: color-mix(in srgb, var(--error-text) 45%, var(--border));
+    background: color-mix(in srgb, var(--error-text) 13%, var(--surface));
+}
+
+.confirmation-actions .confirmation-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--error-text) 23%, var(--surface));
+}
