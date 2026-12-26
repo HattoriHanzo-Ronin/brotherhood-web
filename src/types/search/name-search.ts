@@ -12,3 +12,10 @@ export type NameFilterParams<T> = {
     readonly query: string;
     readonly getName: (item: T) => string;
 };
+
+export type NameSearchControlProps = {
+    readonly target: HTMLElement | null;
+    readonly query: string;
+    readonly label: string;
+    readonly onQueryChange: (query: string) => void;
+};
