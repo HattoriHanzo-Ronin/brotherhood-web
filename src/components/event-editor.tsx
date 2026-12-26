@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef } from "react";
+import { useId } from "react";
 import type { SubmitEvent } from "react";
 import useFormSubmission from "../hooks/use-form-submission";
 import type { CreateEventRequest, EventEditorProps } from "../types/events/event";
 import UiUtils from "../utils/ui-utils";
 import ApiFeedback from "./api-feedback";
+import AppDialog from "./app-dialog";
 import { useOperationContext } from "./operation-provider";
 
 const EVENT_FIELDS = ["name", "start_date", "end_date"] as const;
@@ -12,14 +13,7 @@ export default function EventEditor(props: EventEditorProps) {
     const { event, onSaved, onCancel } = props;
     const { executeApiRequest } = useOperationContext();
     const { error, isSubmitting, submit } = useFormSubmission();
-    const dialog = useRef<HTMLDialogElement>(null);
     const id = useId();
-
-    useEffect(() => {
-        const element = dialog.current;
-        element?.showModal();
-        return () => element?.close();
-    }, []);
 
     async function handleSubmit(submission: SubmitEvent<HTMLFormElement>) {
         submission.preventDefault();
@@ -51,27 +45,13 @@ export default function EventEditor(props: EventEditorProps) {
     }
 
     return (
-        <dialog
-            className="event-editor-dialog"
-            ref={dialog}
-            aria-labelledby={`${id}-title`}
-            onCancel={(cancellation) => {
-                cancellation.preventDefault();
-                if (!isSubmitting) {
-                    onCancel();
-                }
-            }}
+        <AppDialog
+            title={event ? "Editar evento compartido" : "Nuevo evento"}
+            description="El nombre y las fechas se comparten entre los personajes y gatos asociados. El evento se guarda por separado. Ambos días están incluidos."
+            onCancel={onCancel}
+            isSubmitting={isSubmitting}
         >
-            <form
-                className="form-panel event-editor"
-                noValidate
-                onSubmit={(submission) => void handleSubmit(submission)}
-            >
-                <h2 id={`${id}-title`}>{event ? "Editar evento compartido" : "Nuevo evento"}</h2>
-                <p className="form-notice">
-                    El nombre y las fechas se comparten entre los personajes y gatos asociados. El evento se guarda por
-                    separado. Ambos días están incluidos.
-                </p>
+            <form className="event-editor" noValidate onSubmit={(submission) => void handleSubmit(submission)}>
                 <fieldset className="event-editor-fields" disabled={isSubmitting}>
                     <div className="form-field">
                         <label htmlFor={`${id}-name`}>Nombre del evento</label>
@@ -101,6 +81,6 @@ export default function EventEditor(props: EventEditorProps) {
                     </button>
                 </div>
             </form>
-        </dialog>
+        </AppDialog>
     );
 }
