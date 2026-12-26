@@ -1,3 +1,4 @@
+import type { CvzClanMember, CreateCvzClanMember, UpdateCvzClanMember } from "../types/users/cvz-clan-member";
 import type { ForumImage, ForumImageRequest, ForumImageUpload } from "../types/forum/forum-image";
 import type {
     ForumGroup,
@@ -56,7 +57,8 @@ import type {
     CreateUserRequest,
     UpdateUsernameRequest,
     UpdateUserRequest,
-    UserRecord
+    UserRecord,
+    UsersResponse
 } from "../types/users/user-record";
 
 /**
@@ -535,8 +537,47 @@ export default class ApiUtils {
      *
      * @returns {Promise<ApiResponse<UserRecord[]>>} Users available to the administrator
      */
-    getUsers(): Promise<ApiResponse<UserRecord[]>> {
-        return this.request({ path: "/users" });
+    async getUsers(): Promise<ApiResponse<UserRecord[]>> {
+        const response = await this.request<UsersResponse | UserRecord[]>({ path: "/users", credentials: "include" });
+        if (!response.success) {
+            return response;
+        }
+
+        if (Array.isArray(response.data)) {
+            return { ...response, data: response.data };
+        }
+
+        return { ...response, data: response.data.data, version: response.data.version };
+    }
+
+    /**
+     * Creates progression for an existing clan member
+     *
+     * @param {string} body.user_id Member identifier
+     * @param {string} [body.experience_contributed] Contributed experience
+     * @param {boolean} [body.is_officer] Whether the member is an officer
+     * @param {number} [body.max_wave] Maximum wave
+     * @param {string} [body.max_power] Maximum power
+     * @returns {Promise<ApiResponse<CvzClanMember>>} Saved progression
+     */
+    createCvzClanMember(body: CreateCvzClanMember): Promise<ApiResponse<CvzClanMember>> {
+        return this.request({ path: "/cvz-clan-members", method: "POST", body, credentials: "include" });
+    }
+
+    /**
+     * Updates clan progression
+     *
+     * @param {string} params.user_id Member identifier
+     * @param {UpdateCvzClanMember["changes"]} params.changes Editable progression
+     * @returns {Promise<ApiResponse<CvzClanMember>>} Saved progression and server dates
+     */
+    updateCvzClanMember({ user_id, changes }: UpdateCvzClanMember): Promise<ApiResponse<CvzClanMember>> {
+        return this.request({
+            path: `/cvz-clan-members/${encodeURIComponent(user_id)}`,
+            method: "PATCH",
+            body: changes,
+            credentials: "include"
+        });
     }
 
     /**
@@ -1040,7 +1081,8 @@ export default class ApiUtils {
         empty = false,
         binary = false,
         cached,
-        file
+        file,
+        credentials = "same-origin"
     }: ApiRequestOptions<T>): Promise<ApiResponse<T | Blob | void>> {
         const requestHeaders = new Headers();
         if (body) {
@@ -1060,7 +1102,7 @@ export default class ApiUtils {
         try {
             response = await this.send(path, {
                 method,
-                credentials: "same-origin",
+                credentials,
                 cache: "no-store",
                 signal: AbortSignal.timeout(timeout),
                 headers: requestHeaders,
