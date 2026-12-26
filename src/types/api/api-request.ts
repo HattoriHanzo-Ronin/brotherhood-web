@@ -6,6 +6,7 @@ export type ApiRequest<T = never> = {
     readonly body?: object;
     readonly cached?: ApiSuccess<T>;
     readonly file?: File;
+    readonly credentials?: RequestCredentials;
 };
 
 export type EmptyApiRequest = ApiRequest & { readonly empty: true };
