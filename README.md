@@ -11,6 +11,8 @@ Brotherhood Web is the web application for the Brotherhood platform, built with 
 ```mermaid
 flowchart LR
     User[User] --> App[Brotherhood Web]
+    App --> Portal[Home portal for Wiki and Eventos]
+    Portal --> Forum[FORUM-only categories and discussions]
     App --> Town[CVZ-only town character catalog]
     App --> Cats[CVZ-only squad cat catalog and skins]
     App --> NotFound[Not-found page]
@@ -26,7 +28,7 @@ flowchart LR
 
 The repository provides a common foundation for the Brotherhood web interface. Routed pages share navigation, theme colors and layout, while components, configuration, types and styles are organized by responsibility.
 
-The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog, character administration with shared gifts, WebP character images, daily town interactions and the CVZ-only squad cat catalog with skills and nested skins, plus shared CVZ events and date-aware town availability. The root route redirects to the town catalog; only accounts with the CVZ role can fetch and view its characters.
+The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog, character administration with shared gifts, WebP character images, daily town interactions and the CVZ-only squad cat catalog with skills and nested skins, plus shared CVZ events and date-aware town availability. The root route opens the portal. Publications and discussions require FORUM. The town and squad catalogs require CVZ.
 
 ## Features
 
@@ -35,7 +37,7 @@ The current version establishes the themed shell, shared API/form infrastructure
 | Theme                | Follow the system light/dark preference and react to preference changes while the page is open                                          |
 | Appearance           | Separate light and dark WebP backgrounds, shared color variables and a Brotherhood favicon                                              |
 | Navigation           | Sticky shared header, active town catalog link and browser history through React Router                                                 |
-| Routing              | Town catalog, root redirect, login, account settings, administrative users, logs and not-found routes                                   |
+| Routing              | Home portal, forum, catalogs, login, account settings, administrative users, logs and not-found routes                                  |
 | Layout               | Responsive spacing, system fonts and visible keyboard focus                                                                             |
 | Tooling              | Strict TypeScript, ESLint, Prettier, Vite development server and production build                                                       |
 | HTTP transport       | Injected fetch client, typed JSON/blob/empty responses, same-origin cookies, request timeout, ETag revalidation and normalized failures |
@@ -61,7 +63,14 @@ The current version establishes the themed shell, shared API/form infrastructure
 | Squad catalog        | CVZ-only squad cats, rarity filters, shared name search, WebP portraits, base statistics, skills and nested skins                       |
 | Town filtering       | Combined name, daily interaction and available gift filters; gifts ordered by cost                                                      |
 
-The interface is in Spanish. The main navigation opens “Personajes del pueblo”.
+| Home portal | Wiki and Eventos sections with linked category headings and four compact thread previews per category |
+| Forum | FORUM-only groups, categories, threads and replies with title search and pagination |
+| Moderation | ADMIN + FORUM in administration mode can manage structure, restrict thread creation and close or reopen threads |
+| Message editing | Shared visual editor with inline formatting, emojis and Markdown source mode |
+| Forum images | JPEG, PNG and WebP uploads linked to posts, partial retries and inline image references |
+| Dialogs | Shared modal container for event editing and confirmed catalog/forum deletion |
+
+The interface is in Spanish. The main page is the portal, with navigation to “Personajes del pueblo”, “Gatos” and “Foro”.
 
 ## Application flow
 
@@ -69,10 +78,13 @@ The interface is in Spanish. The main navigation opens “Personajes del pueblo�
 flowchart TD
     Start[Application starts] --> Restore[Restore session through auth refresh]
     Restore --> Session{Authenticated user?}
-    Session -->|No| Guest[Town sign-in message and link]
+    Session -->|No| Guest[Portal sign-in message]
     Guest --> Login[Credential form]
-    Login -->|Success| Home[Town catalog route]
+    Login -->|Success| Home[Portal home route]
     Session -->|Yes| Home
+    Home --> ForumRole{FORUM role?}
+    ForumRole -->|Yes| PortalFeed[Wiki and Eventos previews]
+    PortalFeed --> Discussions[Forum threads]
     Home --> CVZ{CVZ role?}
     CVZ -->|Yes| Characters[Load characters and search names]
     CVZ -->|Yes| Cats[Read squad cats, skills and nested skins]
@@ -98,16 +110,19 @@ flowchart TD
 
 | Route                        | Screen                                                        |
 | ---------------------------- | ------------------------------------------------------------- |
-| `/`                          | Redirect to `/cat-vs-zombies`                                 |
+| `/`                          | Home portal with Wiki and Eventos thread previews             |
 | `/cat-vs-zombies`            | Town character catalog; data restricted to CVZ accounts       |
 | `/cat-vs-zombies/squad-cats` | Squad cat catalog; data restricted to CVZ accounts            |
-| `/login`                     | Credential form; authenticated users return to the town route |
+| `/login`                     | Credential form; authenticated users return to the portal     |
 | `/settings`                  | Authenticated account settings                                |
 | `/admin/users`               | User administration, restricted to the ADMIN role             |
 | `/admin/logs`                | Log inspection, requiring both the ADMIN role and ADMIN scope |
+| /foro                        | Forum groups and categories, requiring FORUM                  |
+| /foro/categorias/:categoryId | Category threads with title search                            |
+| /foro/hilos/:threadId        | Messages, replies, editing and attachments                    |
 | Other paths                  | Page not found with a return link                             |
 
-`OperationProvider` restores the cookie session at startup. The root redirects to `/cat-vs-zombies`, which waits for restoration and fetches its list only for accounts with the CVZ role. Guests and accounts without CVZ see “Debes iniciar sesión para ver el contenido.” without a character request. `ProtectedRoute` requires authentication for `/settings`, the ADMIN role for `/admin/users`, and both the ADMIN role and ADMIN scope for `/admin/logs`. Guests entering those protected routes go to `/login`; accounts missing the required role/scope return to the town route.
+`OperationProvider` restores the cookie session at startup. The root renders the portal and waits for restoration before requesting publications for accounts with FORUM. The town route fetches its list only for accounts with CVZ. Guests and accounts without CVZ see “Debes iniciar sesión para ver el contenido.” without a character request. `ProtectedRoute` requires authentication for `/settings`, the ADMIN role for `/admin/users`, and both the ADMIN role and ADMIN scope for `/admin/logs`. Guests entering those protected routes go to `/login`; accounts missing the required role/scope return to the portal.
 
 ## Architecture
 
@@ -161,9 +176,9 @@ Shell CSS variables define the colors and select the corresponding WebP backgrou
 
 ### Navigation and base path
 
-`NavigationMenu` renders the shared header and receives its contents through `children`. `GameNavigation` shares the town and squad links across both catalogs: tabs become a popover at 48rem or below, and the trigger becomes icon-only at 24rem or below. The active route stays highlighted; selecting a destination, Escape, an outside click or resizing closes the popover. Search, squad and account controls remain on one header row. Other pages retain their home navigation. A header element is passed through outlet context, including protected routes, so pages can place the shared search control beside the account menu.
+`NavigationMenu` renders the shared header and receives its contents through `children`. `GameNavigation` shares portal, town and squad links and a role-gated forum link across the portal, catalogs and forum: tabs become a popover at 48rem or below, and the trigger becomes icon-only at 24rem or below. The active route stays highlighted; selecting a destination, Escape, an outside click or resizing closes the popover. Search, squad and account controls remain on one header row. Other pages retain their home navigation. A header element is passed through outlet context, including protected routes, so pages can place the shared search control beside the account menu.
 
-`ROUTER_BASE_PATH` passes Vite's `BASE_URL` to `BrowserRouter`. The default configuration serves the application from `/`; the index route redirects to `/cat-vs-zombies` with history replacement.
+`ROUTER_BASE_PATH` passes Vite's `BASE_URL` to `BrowserRouter`. The default configuration serves the application from `/`; the index route renders the portal.
 
 ### HTTP transport and errors
 
@@ -230,6 +245,31 @@ Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_
 
 `UiUtils.readFormValue` reads a form entry as text and returns an empty string when the field is absent. Shared CSS supplies form panels, fields, actions, notices and error styling. Request validation remains the API's responsibility.
 
+### Portal and forum
+
+The root route is the main page. The portal selects categories named Wiki and Eventos without case sensitivity and shows up to four threads per category, ordered by thread creation date. Linked category headings appear above compact cards showing each initial post with its formatting and images. Cards link to the complete thread. The feed requests no forum data for guests or accounts without FORUM.
+
+Forum pages use /foro, /foro/categorias/:categoryId and /foro/hilos/:threadId. Breadcrumbs identify the current location. Category rows display thread counts and the newest thread. Thread rows display reply counts and the latest message. The header search submits a debounced title query to the API and resets pagination when it changes.
+
+ADMIN and FORUM together grant moderation permissions. Administration mode exposes group/category creation and editing, confirmed cascading deletion, category restrictions and thread lock controls. Groups can include several category drafts in the same form. Partial saves retain pending categories without recreating successful records. Administrators can publish a closed thread, change its lock in the edit form or toggle the lock directly.
+
+The shared message editor supports bold, italic, underline, strikethrough, code and emojis. Markdown mode disables visual formatting tools and preserves source text under the [markdown] prefix for rendering and later editing. Visual formatting uses [rich] with permitted inline tags. React renders the resulting text nodes and Markdown uses react-markdown with remark-gfm. The Markdown bundle loads when required.
+
+Forum attachments belong to posts. New thread uploads first resolve the initial post ID. Replies use the returned post ID. JPEG, PNG and WebP files are sent as raw binary with their MIME type through the authenticated same-origin client. The API validates the 5 MiB limit and converts images to WebP. The form retains saved messages, successful uploads and failed files so retries skip completed work.
+
+Image positions use [image:USER_ID:IMAGE_ID] references. Adjacent images appear in rows of at most two and switch to one column when the message width would make them too small. Reads use both identifiers and the containing post ID. Blob URLs are released on unmount. Older unreferenced attachments appear in the gallery. Upload and deletion controls are available while editing. Deletion requires the uploader or a moderator in administration mode.
+
+| Method         | Path                                                           | Purpose                                 |
+| -------------- | -------------------------------------------------------------- | --------------------------------------- |
+| GET / POST     | /forum-groups, /forum-categories, /forum-threads, /forum-posts | Forum records and paginated discussions |
+| PATCH / DELETE | Forum resource paths with their record ID                      | Partial edits and deletion              |
+| GET / POST     | /forum-posts/:id/images                                        | List or upload post attachments         |
+| GET / DELETE   | /forum-posts/:id/images/:userId/:imageId                       | Read or delete an image                 |
+
+### Shared dialogs
+
+AppDialog receives a title, description and children, opens a modal dialog and returns focus to the trigger on close. It supports Escape cancellation and blocks dismissal during submission. Event editing and catalog/forum deletion reuse the container. Delete failures stay visible for retry.
+
 ### Session and request coordination
 
 `OperationProvider` creates one `ApiUtils` and one `AuthUtils`, injects the API dependency into the session manager and exposes user/session state through `useOperationContext`. `AuthUtils` shares concurrent login, refresh and logout promises and tracks session generations and renewal revisions.
@@ -242,9 +282,9 @@ Logout waits for an in-flight refresh and can renew an expired access cookie bef
 
 The login form uses shared API field feedback, submission state and a password input with accessible show/hide actions. Guests see a sign-in link; authenticated users see their username, a red logout action and, for ADMIN accounts, an administration-mode toggle. Authenticated users can open “Mi cuenta” from that menu; ADMIN accounts also see “Administrar usuarios”; the “Logs” link additionally requires ADMIN in their scope.
 
-Administration mode is keyed to the signed-in account. Enabling it navigates to the town catalog route. Character-management controls additionally require the CVZ role. ADMIN without CVZ cannot list characters, load the shared gift catalog or manage those resources. Scopes do not substitute for either role. It does not grant API permissions. Access to user administration depends on the ADMIN role, independently of that toggle.
+Administration mode is keyed to the signed-in account. Enabling it preserves the current forum route. From other pages it opens the active squad catalog or the town catalog. Character-management controls additionally require the CVZ role. ADMIN without CVZ cannot list characters, load the shared gift catalog or manage those resources. Scopes do not substitute for either role. It does not grant API permissions. Access to user administration depends on the ADMIN role, independently of that toggle.
 
-`ProtectedRoute` waits for session restoration, redirects guests to `/login` and redirects users lacking a required role or scope to `/cat-vs-zombies`. The API remains responsible for authorization and request validation.
+`ProtectedRoute` waits for session restoration, redirects guests to `/login` and redirects users lacking a required role or scope to the portal at /. The API remains responsible for authorization and request validation.
 
 ### Personal account settings
 
@@ -484,7 +524,7 @@ To apply formatting:
 pnpm format
 ```
 
-Run `pnpm test` for the Node test suite, which covers zero-star skill rendering, precise Phantom attack, API skin percentages, attack-only star scaling and percentage equipment without early rounding, plus event request payloads, date-only fields, explicit relationship removal, API validation feedback and event display names. Other workflows retain the focused verification checks described below. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh. Controlled browser fixtures verify administrative user creation, editing, confirmed deletion and self-deletion, ADMIN role/scope behavior, API feedback, shared search and clearing, socket-driven refresh with an active query, desktop columns and mobile layout. Focused API/session checks verify CRUD payloads, encoded deletion paths and cleanup without clearing a newer session. Linked-account checks cover creation, changes, unchanged-field omission, explicit unlinking, candidate exclusions, unavailable-account fallbacks, API errors and list refresh while searching. Log checks cover conditional 304 responses and metadata preservation, full-ADMIN eligibility, filters, details, refresh, pagination boundaries, stale results and account-specific cache isolation. Town checks cover CVZ access and request gating, restoration/loading, gift costs and empty/error states, shared search, root/navigation behavior, HTTP proxying and stable one-card widths. These checks do not replace interoperability testing against a deployed backend.
+Run `pnpm test` for the Node test suite, which covers zero-star skill rendering, precise Phantom attack, API skin percentages, attack-only star scaling and percentage equipment without early rounding, plus event request payloads, date-only fields, explicit relationship removal, API validation feedback and event display names. Other workflows retain the focused verification checks described below. The available checks cover lint rules, formatting, TypeScript compilation and production bundling. Browser checks cover system preference changes, responsive layout, asset loading and navigation. Focused checks with an injected fetch implementation verify the transport response/error contract; static rendering checks verify field feedback. Focused session checks cover shared concurrent requests, stale generations, refresh handling and logout ordering. Browser checks cover restoration, credential failures, login, password visibility, administration mode and logout. Account checks cover guest redirects, unchanged-name suppression, username synchronization during refresh, password request/reset behavior and API validation/permission feedback. Socket checks cover acknowledgement, notification delivery, failed-session cleanup, renewal/reconnect behavior and ADMIN gating; an isolated list consumer checks immediate loading and serialized/version-aware refresh. Controlled browser fixtures verify administrative user creation, editing, confirmed deletion and self-deletion, ADMIN role/scope behavior, API feedback, shared search and clearing, socket-driven refresh with an active query, desktop columns and mobile layout. Focused API/session checks verify CRUD payloads, encoded deletion paths and cleanup without clearing a newer session. Linked-account checks cover creation, changes, unchanged-field omission, explicit unlinking, candidate exclusions, unavailable-account fallbacks, API errors and list refresh while searching. Log checks cover conditional 304 responses and metadata preservation, full-ADMIN eligibility, filters, details, refresh, pagination boundaries, stale results and account-specific cache isolation. Town checks cover CVZ access and request gating, restoration/loading, gift costs and empty/error states, shared search, root/navigation behavior, HTTP proxying and stable one-card widths. Controlled forum fixtures cover administration-mode gates, group/category drafts, lock changes, title search, visual and Markdown editing, binary uploads, partial retries and inline image layout. Portal fixtures verify category sections, creation-date ordering, initial-post previews, access guards and responsive cards. These checks complement interoperability testing against a deployed backend.
 
 Focused shared-gift checks verify the versioned JSON snapshot, string versions above JavaScript’s safe integer range, duplicate-version suppression, queued notices during reads, stale-response rejection after local mutations and forced refresh after reconnect. Browser fixtures cover independent gift saves, character-specific points, API error retention, dual-role permissions and responsive form/selection grids. The shared list-hook regression checks also pass.
 
@@ -509,6 +549,12 @@ brotherhood-web/
 |   |-- components/
 |   |   |-- api-feedback.tsx
 |   |   |-- app-context-provider.tsx
+|   |   |-- app-dialog.tsx
+|   |   |-- delete-dialog.tsx
+|   |   |-- forum-category.tsx
+|   |   |-- forum-thread.tsx
+|   |   |-- forum-message-editor.tsx
+|   |   |-- portal-feed.tsx
 |   |   |-- character-editor.tsx
 |   |   |-- game-navigation.tsx
 |   |   |-- gift-editor.tsx
@@ -541,6 +587,10 @@ brotherhood-web/
 |   |   |-- admin-logs-page.tsx
 |   |   |-- admin-users-page.tsx
 |   |   |-- cat-vs-zombies-page.tsx
+|   |   |-- portal-page.tsx
+|   |   |-- forum-page.tsx
+|   |   |-- forum-category-page.tsx
+|   |   |-- forum-thread-page.tsx
 |   |   |-- login-page.tsx
 |   |   |-- settings-page.tsx
 |   |   |-- squad-cats-page.tsx
@@ -555,6 +605,7 @@ brotherhood-web/
 |   |   |-- auth/
 |   |   |-- cat-vs-zombies/
 |   |   |-- forms/
+|   |   |-- forum/
 |   |   |-- logs/
 |   |   |-- operation/
 |   |   |-- search/
@@ -627,7 +678,7 @@ brotherhood-web/
 
 ## Scope and verification notes
 
-- The implemented routes are the town and squad cat catalogs, root redirect, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion and shared-gift creation/editing are included. WebP character portraits and image uploads are included. Daily conversations/gifts are included. Global gift deletion and standalone gift-association actions remain outside this version. The squad-cat catalog includes cat/skin administration and star/skin simulation. Squad membership and global equipment are included; visible power remains outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and squad-cat sockets are not introduced.
+- The implemented routes are the home portal, forum, town and squad cat catalogs, login, protected account settings, administrative users, administrative logs and wildcard not-found page. Town creation/editing/deletion and shared-gift creation/editing are included. WebP character portraits and image uploads are included. Daily conversations/gifts are included. Global gift deletion and standalone gift-association actions remain outside this version. The squad-cat catalog includes cat/skin administration and star/skin simulation. Squad membership and global equipment are included; visible power remains outside this version. Linked accounts are managed through the administrative user screen; account switching is outside this scope. User lists consume the notification channel and list hook; character and squad-cat sockets are not introduced.
 - The system theme controls the shared shell, header, backgrounds and catalog cards. The former collection placeholder and its stylesheet have been removed.
 - The build generates static assets. Production hosting and server deployment are separate responsibilities.
 
