@@ -6,6 +6,7 @@ import ApiFeedback from "../components/api-feedback";
 import NameSearch from "../components/name-search";
 import CharacterEditor from "../components/character-editor";
 import CharacterGifts from "../components/character-gifts";
+import DeleteDialog from "../components/delete-dialog";
 import { useOperationContext } from "../components/operation-provider";
 import SOCKET_ENTITY from "../config/socket/socket-entity";
 import type { Gift } from "../types/cat-vs-zombies/gift";
@@ -294,7 +295,7 @@ function CharacterCard(props: CharacterCardProps) {
 }
 
 function CharacterDeleteForm(props: CharacterDeleteFormProps) {
-    const { error, isDeleting, onDelete, onCancel } = props;
+    const { onDelete, onCancel } = props;
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -309,15 +310,13 @@ function CharacterDeleteForm(props: CharacterDeleteFormProps) {
             <h2>Eliminar personaje</h2>
             <div className="form-field">
                 <label htmlFor="character-delete-id">Identificador del personaje (UUID)</label>
-                <input id="character-delete-id" name="id" autoFocus required disabled={isDeleting} />
-                <ApiFeedback error={error} field="id" />
+                <input id="character-delete-id" name="id" autoFocus required />
             </div>
-            <ApiFeedback error={error} fields={["id"]} />
             <div className="form-actions">
-                <button className="form-action-secondary form-action-danger" type="submit" disabled={isDeleting}>
+                <button className="form-action-secondary form-action-danger" type="submit">
                     Eliminar personaje
                 </button>
-                <button className="form-action-secondary" type="button" onClick={onCancel} disabled={isDeleting}>
+                <button className="form-action-secondary" type="button" onClick={onCancel}>
                     Cancelar
                 </button>
             </div>
@@ -331,7 +330,6 @@ function CharacterCatalog(props: CharacterCatalogProps) {
     const today = useUtcDate();
     const searchTarget = useOutletContext<HTMLDivElement | null>();
     const { executeApiRequest, user } = useOperationContext();
-    const { error: deleteError, isSubmitting: isDeleting, submit } = useFormSubmission();
     const { result, updateItems, refreshItems } = useApiList<CharacterListItem>(
         null,
         canInteract ? getCharacters : null
@@ -344,12 +342,13 @@ function CharacterCatalog(props: CharacterCatalogProps) {
         },
         [result, today]
     );
+    const [deletingCharacter, setDeletingCharacter] = useState<CharacterDeleteTarget | null>(null);
     const [action, setAction] = useState<CharacterAction | null>(null);
     const [notice, setNotice] = useState<string>("");
     const [characters, setCharacters] = useState<readonly CharacterListItem[]>([]);
     const [filters, setFilters] = useState<CharacterInteractionFilters>({ conversation: ALL, gift: ALL, giftName: "" });
     const [imageVersions, setImageVersions] = useState<Partial<Record<string, number>>>({});
-    const isBusy = isDeleting || !!action;
+    const isBusy = !!action;
     const hasAdminRole = user?.roles.includes(USER_ROLE.admin) ?? false;
 
     const {
@@ -436,23 +435,16 @@ function CharacterCatalog(props: CharacterCatalogProps) {
         setAction(null);
     }
 
-    async function deleteCharacter({ id, name }: CharacterDeleteTarget) {
-        const label = name ?? id;
-        if (
-            !window.confirm(
-                `¿Eliminar definitivamente a ${label}? Se borrarán sus asociaciones e interacciones, pero se conservarán los regalos compartidos.`
-            )
-        ) {
-            return;
-        }
-
+    async function deleteCharacter({ id }: CharacterDeleteTarget) {
         setNotice("");
-        const response = await submit(() => executeApiRequest((api) => api.deleteCharacter({ id })));
+        const response = await executeApiRequest((api) => api.deleteCharacter({ id }));
         if (response.success) {
             updateItems((items) => items.filter(({ id: itemId }) => itemId !== response.data.id));
             setAction(null);
             setNotice("Personaje eliminado.");
         }
+
+        return response;
     }
 
     function saveInteraction({ character_id, ...interaction }: InteractionResponse) {
@@ -510,15 +502,16 @@ function CharacterCatalog(props: CharacterCatalogProps) {
             <p className="form-notice" role="status">
                 {notice}
             </p>
-            {canManage && action?.kind === "delete" ? (
-                <CharacterDeleteForm
-                    error={deleteError}
-                    isDeleting={isDeleting}
-                    onDelete={(target) => void deleteCharacter(target)}
-                    onCancel={() => setAction(null)}
+            {canManage && action?.kind === "delete" && (
+                <CharacterDeleteForm onDelete={setDeletingCharacter} onCancel={() => setAction(null)} />
+            )}
+            {canManage && deletingCharacter && (
+                <DeleteDialog
+                    title="Eliminar personaje"
+                    description={`¿Eliminar definitivamente a ${deletingCharacter.name ?? deletingCharacter.id}? Se borrarán sus asociaciones e interacciones, pero se conservarán los regalos compartidos.`}
+                    onCancel={() => setDeletingCharacter(null)}
+                    onConfirm={() => deleteCharacter(deletingCharacter)}
                 />
-            ) : (
-                <ApiFeedback error={deleteError} />
             )}
             {canManage && action && action.kind !== "delete" && (
                 <CharacterEditor
@@ -554,7 +547,7 @@ function CharacterCatalog(props: CharacterCatalogProps) {
                                         canManage
                                             ? {
                                                   onEdit: () => selectAction({ kind: "edit", character }),
-                                                  onDelete: () => void deleteCharacter(character),
+                                                  onDelete: () => setDeletingCharacter(character),
                                                   disabled: isBusy
                                               }
                                             : undefined

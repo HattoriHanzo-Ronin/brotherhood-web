@@ -65,6 +65,8 @@ export type SquadCatCatalogProps = {
     readonly canManage: boolean;
 };
 export type SquadCatAction = { kind: "create" | "edit"; cat?: SquadCat };
+export type SquadCatDeletion =
+    { readonly kind: "cat"; readonly cat: SquadCat } | { readonly kind: "skin"; readonly skin: SquadCatSkin };
 export type SquadCatFiltersProps = {
     readonly rarity: SquadCatRarity | "";
     readonly onChange: (rarity: SquadCatRarity | "") => void;

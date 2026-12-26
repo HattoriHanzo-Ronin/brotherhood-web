@@ -4,6 +4,7 @@ import { useOutletContext } from "react-router";
 import SquadCatSquadMenu from "../components/squad-cat-squad-menu";
 import { useAppContext } from "../components/app-context-provider";
 import ApiFeedback from "../components/api-feedback";
+import DeleteDialog from "../components/delete-dialog";
 import SquadCatCard from "../components/squad-cat-card";
 import SquadCatEditor from "../components/squad-cat-editor";
 import SquadCatSkinEditor from "../components/squad-cat-skin-editor";
@@ -13,7 +14,6 @@ import { useOperationContext } from "../components/operation-provider";
 import USER_ROLE from "../config/auth/user-role";
 import SQUAD_CAT_RARITIES from "../config/squad-cats/squad-cat-rarities";
 import useApiList from "../hooks/use-api-list";
-import useFormSubmission from "../hooks/use-form-submission";
 import type {
     SquadCat,
     SquadCatRarity,
@@ -24,6 +24,7 @@ import type {
 import type {
     SquadCatAction,
     SquadCatCatalogProps,
+    SquadCatDeletion,
     SquadCatFiltersProps,
     SquadCatSkinAction
 } from "../types/squad-cats/squad-cat-presentation";
@@ -88,14 +89,14 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
     const searchTarget = useOutletContext<HTMLDivElement | null>();
     const { executeApiRequest } = useOperationContext();
     const { result, updateItems, refreshItems } = useApiList<SquadCat>(null, canList ? getSquadCats : null);
-    const { error, isSubmitting, submit } = useFormSubmission();
+    const [deletion, setDeletion] = useState<SquadCatDeletion | null>(null);
     const [cats, setCats] = useState<readonly SquadCat[]>([]);
     const [rarity, setRarity] = useState<SquadCatRarity | "">("");
     const [action, setAction] = useState<SquadCatAction | null>(null);
     const [notice, setNotice] = useState<string>("");
     const [imageVersions, setImageVersions] = useState<Partial<Record<string, number>>>({});
     const [skinAction, setSkinAction] = useState<SquadCatSkinAction | null>(null);
-    const busy = !!action || !!skinAction || isSubmitting;
+    const busy = !!action || !!skinAction;
     const visibleCats = cats.filter(function matchesRarity({ rarity: catRarity }) {
         return !rarity || catRarity === rarity;
     });
@@ -136,27 +137,20 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
         setAction(null);
     }
 
-    async function deleteCat({ id, name }: SquadCat) {
-        if (
-            !window.confirm(
-                `¿Eliminar definitivamente a ${name}? También se borrarán sus habilidades, skins y todas sus imágenes.`
-            )
-        ) {
-            return;
-        }
-
+    async function deleteCat({ id }: SquadCat) {
         setNotice("");
-        const response = await submit(() => executeApiRequest((api) => api.deleteSquadCat({ id })));
+        const response = await executeApiRequest((api) => api.deleteSquadCat({ id }));
         if (response.success) {
             updateItems((items) => items.filter(({ id: itemId }) => itemId !== response.data.id));
             removeSquadCat({ id: response.data.id });
             setNotice("Gato eliminado.");
-            return;
         }
 
-        if (response.error.code === "SQUAD_CAT_NOT_FOUND") {
+        if (!response.success && response.error.code === "SQUAD_CAT_NOT_FOUND") {
             handleMissing();
         }
+
+        return response;
     }
 
     function handleMissing() {
@@ -195,14 +189,9 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
         setNotice("Skin guardada.");
     }
 
-    async function deleteSkin(skin: SquadCatSkin) {
-        const { id, cat_id, name } = skin;
-        if (!window.confirm(`¿Eliminar la skin ${name} y su imagen? El gato y las demás skins se conservarán.`)) {
-            return;
-        }
-
+    async function deleteSkin({ id, cat_id }: SquadCatSkin) {
         setNotice("");
-        const response = await submit(() => executeApiRequest((api) => api.deleteSquadCatSkin({ id })));
+        const response = await executeApiRequest((api) => api.deleteSquadCatSkin({ id }));
         if (response.success) {
             updateItems(function updateCats(items) {
                 return items.map(function updateCat(cat) {
@@ -212,12 +201,16 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
                 });
             });
             setNotice("Skin eliminada.");
-            return;
         }
 
-        if (response.error.code === "SQUAD_CAT_SKIN_NOT_FOUND" || response.error.code === "SQUAD_CAT_NOT_FOUND") {
+        if (
+            !response.success &&
+            (response.error.code === "SQUAD_CAT_SKIN_NOT_FOUND" || response.error.code === "SQUAD_CAT_NOT_FOUND")
+        ) {
             handleMissing();
         }
+
+        return response;
     }
 
     return (
@@ -288,7 +281,18 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
                     {notice}
                 </p>
             )}
-            <ApiFeedback error={error} />
+            {canManage && deletion && (
+                <DeleteDialog
+                    title={deletion.kind === "cat" ? "Eliminar gato" : "Eliminar skin"}
+                    description={
+                        deletion.kind === "cat"
+                            ? `¿Eliminar definitivamente a ${deletion.cat.name}? También se borrarán sus habilidades, skins y todas sus imágenes.`
+                            : `¿Eliminar la skin ${deletion.skin.name} y su imagen? El gato y las demás skins se conservarán.`
+                    }
+                    onCancel={() => setDeletion(null)}
+                    onConfirm={() => (deletion.kind === "cat" ? deleteCat(deletion.cat) : deleteSkin(deletion.skin))}
+                />
+            )}
             {canList && !result && (
                 <p className="squad-cat-status" role="status">
                     Cargando gatos del escuadrón…
@@ -314,11 +318,13 @@ function SquadCatCatalog(props: SquadCatCatalogProps) {
                                     setNotice("");
                                     setAction({ kind: "edit", cat });
                                 }}
-                                onDelete={() => void deleteCat(cat)}
+                                onDelete={() => setDeletion({ kind: "cat", cat })}
                                 skinImageVersions={skinImageVersions}
                                 onAddSkin={() => editSkin({ catId: cat.id })}
                                 onEditSkin={(skin) => editSkin({ catId: cat.id, skin: { ...skin, cat_id: cat.id } })}
-                                onDeleteSkin={(skin) => void deleteSkin({ ...skin, cat_id: cat.id })}
+                                onDeleteSkin={(skin) => {
+                                    setDeletion({ kind: "skin", skin: { ...skin, cat_id: cat.id } });
+                                }}
                             />
                         );
                     })}
