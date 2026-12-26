@@ -5,7 +5,7 @@ export default function NotFoundPage() {
     return (
         <section>
             <h1>Página no encontrada</h1>
-            <Link to={NAVIGATION_ROUTES.CAT_VS_ZOMBIES.path}>Volver al inicio</Link>
+            <Link to={NAVIGATION_ROUTES.PORTAL.path}>Volver al inicio</Link>
         </section>
     );
 }
