@@ -61,7 +61,7 @@
     outline-offset: 2px;
 }
 
-:is(.forum-message-input, .forum-post-content, .forum-latest-content) code,
+:is(.forum-message-input, .forum-post-content) code,
 .forum-message-input font[face="monospace"] {
     padding-inline: 0.25em;
     border-radius: 0.25rem;

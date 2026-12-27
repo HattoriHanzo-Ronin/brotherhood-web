@@ -5,7 +5,6 @@ import ApiFeedback from "./api-feedback";
 import ForumBreadcrumb from "./forum-breadcrumb";
 import ForumComposer from "./forum-composer";
 import ForumDelete from "./forum-delete";
-import ForumMessageContent from "./forum-message-content";
 import ForumModeration from "./forum-moderation";
 import ForumPagination from "./forum-pagination";
 import ForumStructureForm from "./forum-structure-form";
@@ -75,11 +74,6 @@ function ThreadRow(props: ForumThreadRowProps) {
                     <p>
                         <time dateTime={lastDate}>{new Date(lastDate).toLocaleString("es")}</time>
                     </p>
-                    {latest && (
-                        <div className="forum-latest-content">
-                            <ForumMessageContent content={latest.content} />
-                        </div>
-                    )}
                 </div>
             )}
             {canManage && (
