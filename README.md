@@ -11,7 +11,7 @@ Brotherhood Web is the web application for the Brotherhood platform, built with 
 ```mermaid
 flowchart LR
     User[User] --> App[Brotherhood Web]
-    App --> Portal[Home portal for Wiki and Eventos]
+    App --> Portal[Home portal for guides and news/events]
     Portal --> Forum[FORUM-only categories and discussions]
     App --> Town[CVZ-only town character catalog]
     App --> Cats[CVZ-only squad cat catalog and skins]
@@ -26,7 +26,7 @@ flowchart LR
 
 ## Why this project?
 
-The repository provides a common foundation for the Brotherhood web interface. Routed pages share navigation, theme colors and layout, while components, configuration, types and styles are organized by responsibility.
+The repository provides a common foundation for the Brotherhood web interface. Routed pages share navigation, theme colors, layout and a copyright footer linking to the author’s GitHub profile, while components, configuration, types and styles are organized by responsibility.
 
 The current version establishes the themed shell, shared API/form infrastructure, authentication flow, personal account settings, shared WebSocket/list-refresh infrastructure, administrative user management with linked accounts, protected log inspection, the CVZ-only town character catalog, character administration with shared gifts, WebP character images, daily town interactions and the CVZ-only squad cat catalog with skills and nested skins, plus shared CVZ events and date-aware town availability. The root route opens the portal. Publications and discussions require FORUM. The town and squad catalogs require CVZ.
 
@@ -63,7 +63,7 @@ The current version establishes the themed shell, shared API/form infrastructure
 | Squad catalog        | CVZ-only squad cats, rarity filters, shared name search, WebP portraits, base statistics, skills and nested skins                       |
 | Town filtering       | Combined name, daily interaction and available gift filters; gifts ordered by cost                                                      |
 | CVZ clan             | Independent membership creation/updates, precise progression counters and per-member Markdown copy                                      |
-| Home portal          | Wiki and Eventos sections with linked category headings and four compact thread previews per category                                   |
+| Home portal          | Guides and news/events sections with linked category headings and four compact thread previews per category                             |
 | Forum                | FORUM-only groups, categories, threads and replies with title search and pagination                                                     |
 | Moderation           | ADMIN + FORUM in administration mode can manage structure, restrict thread creation and close or reopen threads                         |
 | Message editing      | Shared visual editor with inline formatting, emojis and Markdown source mode                                                            |
@@ -83,7 +83,7 @@ flowchart TD
     Login -->|Success| Home[Portal home route]
     Session -->|Yes| Home
     Home --> ForumRole{FORUM role?}
-    ForumRole -->|Yes| PortalFeed[Wiki and Eventos previews]
+    ForumRole -->|Yes| PortalFeed[guides and news/events previews]
     PortalFeed --> Discussions[Forum threads]
     Home --> CVZ{CVZ role?}
     CVZ -->|Yes| Characters[Load characters and search names]
@@ -110,7 +110,7 @@ flowchart TD
 
 | Route                        | Screen                                                        |
 | ---------------------------- | ------------------------------------------------------------- |
-| `/`                          | Home portal with Wiki and Eventos thread previews             |
+| `/`                          | Home portal with guides and news/events thread previews       |
 | `/cat-vs-zombies`            | Town character catalog; data restricted to CVZ accounts       |
 | `/cat-vs-zombies/squad-cats` | Squad cat catalog; data restricted to CVZ accounts            |
 | `/login`                     | Credential form; authenticated users return to the portal     |
@@ -247,9 +247,9 @@ Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_
 
 ### Portal and forum
 
-The root route is the main page. The portal selects categories named Wiki and Eventos without case sensitivity and shows up to four threads per category, ordered by thread creation date. Linked category headings appear above compact cards showing each initial post with its formatting and images. Cards link to the complete thread. The feed requests no forum data for guests or accounts without FORUM.
+The root route is the main page. The portal selects categories whose names contain “📚 Guías” or “📅 Noticias y eventos” without case sensitivity and shows up to four threads per category, ordered by thread creation date. Linked category headings appear above compact cards showing each initial post with its formatting and images. Cards link to the complete thread. The feed requests no forum data for guests or accounts without FORUM.
 
-Forum pages use /foro, /foro/categorias/:categoryId and /foro/hilos/:threadId. Breadcrumbs identify the current location. Category rows display thread counts and the newest thread. Thread rows display reply counts and the latest message. The header search submits a debounced title query to the API and resets pagination when it changes.
+Forum pages use /foro, /foro/categorias/:categoryId and /foro/hilos/:threadId. Breadcrumbs identify the current location. Category rows display thread counts and the newest thread. Thread rows display reply counts and the author and date of the latest message. The header search submits a debounced title query to the API and resets pagination when it changes.
 
 ADMIN and FORUM together grant moderation permissions. Administration mode exposes group/category creation and editing, confirmed cascading deletion, category restrictions and thread lock controls. Groups can include several category drafts in the same form. Partial saves retain pending categories without recreating successful records. Administrators can publish a closed thread, change its lock in the edit form or toggle the lock directly.
 
