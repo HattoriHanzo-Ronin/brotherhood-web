@@ -16,8 +16,10 @@ async function loadPortal(api: ApiUtils): Promise<ApiResponse<ForumPortalSection
     }
 
     const { THREAD_LIMIT, CATEGORY_NAMES } = FORUM_PORTAL;
-    const available = CATEGORY_NAMES.flatMap(function findCategories(categoryName) {
-        return categories.data.filter(({ name }) => categoryName === name.trim().toLocaleLowerCase("es"));
+    const available = categories.data.filter(function matchesPortalCategory({ name }) {
+        return CATEGORY_NAMES.some(function matchesName(categoryName) {
+            return name.toLocaleLowerCase("es").includes(categoryName.toLocaleLowerCase("es"));
+        });
     });
     const pages = await Promise.all(
         available.map(async (category) => {
@@ -123,7 +125,7 @@ export default function PortalFeed() {
 
     return (
         <div className="portal-sections">
-            {result.data.length === 0 && <p>Todavía no hay categorías Wiki o Eventos.</p>}
+            {result.data.length === 0 && <p>Todavía no hay categorías de guías o noticias y eventos.</p>}
             {result.data.map(function renderSection({ category, entries }) {
                 return (
                     <section className="portal-section" key={category.id} aria-label={category.name}>
