@@ -56,6 +56,12 @@ function NavigationLayout() {
             <main className="app-content">
                 <Outlet context={searchTarget} />
             </main>
+            <footer className="app-footer">
+                <span>©</span>
+                <a href="https://github.com/HattoriHanzo-Ronin" target="_blank" rel="noopener noreferrer">
+                    HattoriHanzo-Ronin
+                </a>
+            </footer>
         </div>
     );
 }
