@@ -1,4 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import AppDialog from "./app-dialog";
 import type { ClipboardEvent, KeyboardEvent } from "react";
 import type { ForumMessageEditorProps, ForumMessageModeSnapshot } from "../types/forum/forum-message";
 import type { ForumPendingImage } from "../types/forum/forum-image";
@@ -23,6 +25,11 @@ export default function ForumMessageEditor(props: ForumMessageEditorProps) {
     const markdownInput = useRef<HTMLTextAreaElement>(null);
     const modeSnapshot = useRef<ForumMessageModeSnapshot | null>(null);
     const selection = useRef<Range | null>(null);
+    const linkSelection = useRef<Range | null>(null);
+    const markdownSelection = useRef<readonly [number, number] | null>(null);
+    const [linkTarget, setLinkTarget] = useState<HTMLElement | null>(null);
+    const [linkText, setLinkText] = useState<string>("");
+    const [linkError, setLinkError] = useState<string>("");
     const lastContent = useRef<string | null>(null);
     const [localContent, setLocalContent] = useState<string>(defaultValue);
     const [isMarkdown, setIsMarkdown] = useState<boolean>(
@@ -50,12 +57,20 @@ export default function ForumMessageEditor(props: ForumMessageEditorProps) {
         }
 
         const document = element.ownerDocument;
-        const fragments = ForumMessageUtils.read(content).map(function createSegment({ text, tags }) {
-            return tags.reduceRight<Node>(function wrap(child, tag) {
+        const fragments = ForumMessageUtils.read(content).map(function createSegment({ text, tags, href }) {
+            const segment = tags.reduceRight<Node>(function wrap(child, tag) {
                 const node = document.createElement(tag);
                 node.append(child);
                 return node;
             }, document.createTextNode(text));
+            if (!href) {
+                return segment;
+            }
+
+            const anchor = document.createElement("a");
+            anchor.href = href;
+            anchor.append(segment);
+            return anchor;
         });
         element.replaceChildren(...fragments);
         lastContent.current = content;
@@ -157,6 +172,47 @@ export default function ForumMessageEditor(props: ForumMessageEditorProps) {
         syncContent();
     }
 
+    function insertLink(href: string, text: string) {
+        const input = markdownInput.current;
+        if (input) {
+            const [start, end] = markdownSelection.current ?? [input.selectionStart, input.selectionEnd];
+            const caption = text.replaceAll("\\", "\\\\").replaceAll("[", "\\[").replaceAll("]", "\\]");
+            input.setRangeText(`[${caption}](<${href}>)`, start, end, "end");
+            updateContent(ForumMessageUtils.writeMarkdown(input.value));
+            input.focus();
+            return;
+        }
+
+        const element = editor.current;
+        if (!element) {
+            return;
+        }
+
+        const document = element.ownerDocument;
+        const anchor = document.createElement("a");
+        anchor.href = href;
+        anchor.textContent = text;
+        const savedRange = linkSelection.current;
+        const range =
+            savedRange && element.contains(savedRange.commonAncestorContainer)
+                ? savedRange.cloneRange()
+                : document.createRange();
+        if (!savedRange || !element.contains(savedRange.commonAncestorContainer)) {
+            range.selectNodeContents(element);
+            range.collapse(false);
+        }
+
+        element.focus();
+        range.deleteContents();
+        range.insertNode(anchor);
+        range.setStartAfter(anchor);
+        range.collapse(true);
+        const selected = document.getSelection();
+        selected?.removeAllRanges();
+        selected?.addRange(range);
+        syncContent();
+    }
+
     function applyFormat(command: string) {
         runCommand(
             command,
@@ -228,6 +284,39 @@ export default function ForumMessageEditor(props: ForumMessageEditorProps) {
                     onClick={() => setShowEmojis(!showEmojis)}
                 >
                     <span aria-hidden="true">😊</span>
+                </button>
+                <button
+                    className="form-action-secondary forum-message-tool"
+                    type="button"
+                    aria-label="Añadir enlace"
+                    title="Añadir enlace"
+                    aria-haspopup="dialog"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={({ currentTarget }) => {
+                        syncSelection();
+                        linkSelection.current = selection.current?.cloneRange() ?? null;
+                        const input = markdownInput.current;
+                        markdownSelection.current = input ? [input.selectionStart, input.selectionEnd] : null;
+                        setLinkText(
+                            input
+                                ? input.value.slice(input.selectionStart, input.selectionEnd)
+                                : (selection.current?.toString() ?? "")
+                        );
+                        setLinkError("");
+                        setLinkTarget(currentTarget.closest<HTMLElement>(".app-shell"));
+                    }}
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="m10 13 4-4m-5 7-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 0 2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" />
+                    </svg>
                 </button>
                 <button
                     className="form-action-secondary forum-message-tool"
@@ -327,6 +416,64 @@ export default function ForumMessageEditor(props: ForumMessageEditorProps) {
                     Imágenes seleccionadas: {images.map(({ file: { name } }) => name).join(", ")}
                 </p>
             )}
+            {linkTarget &&
+                createPortal(
+                    <AppDialog title="Añadir enlace" onCancel={() => setLinkTarget(null)}>
+                        <form
+                            className="form-field"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                const form = event.currentTarget;
+                                const data = new FormData(form);
+                                const href = ForumMessageUtils.readLinkUrl(String(data.get("url") ?? "").trim());
+                                if (!href) {
+                                    setLinkError("Introduce una URL que empiece por https:// o http://.");
+                                    return;
+                                }
+
+                                const text = String(data.get("text") ?? "").trim() || href;
+                                form.closest("dialog")?.close();
+                                setLinkTarget(null);
+                                insertLink(href, text);
+                            }}
+                        >
+                            <div className="form-field">
+                                <label htmlFor={`${id}-link-url`}>URL</label>
+                                <input
+                                    id={`${id}-link-url`}
+                                    name="url"
+                                    type="url"
+                                    placeholder="https://"
+                                    required
+                                    autoFocus
+                                />
+                            </div>
+                            <div className="form-field">
+                                <label htmlFor={`${id}-link-text`}>Texto a mostrar</label>
+                                <input id={`${id}-link-text`} name="text" defaultValue={linkText} />
+                            </div>
+                            {linkError && (
+                                <p className="form-error" role="alert">
+                                    {linkError}
+                                </p>
+                            )}
+                            <div className="form-actions">
+                                <button type="submit" className="form-action">
+                                    Insertar enlace
+                                </button>
+                                <button
+                                    type="button"
+                                    className="form-action-secondary"
+                                    onClick={() => setLinkTarget(null)}
+                                >
+                                    Cancelar
+                                </button>
+                            </div>
+                        </form>
+                    </AppDialog>,
+                    linkTarget
+                )}
             <input type="hidden" name="content" value={isMarkdown && !markdownSource.trim() ? "" : content} />
         </div>
     );

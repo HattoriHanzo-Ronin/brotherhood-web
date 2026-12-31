@@ -62,8 +62,14 @@ export default function ForumMessageContent(props: ForumMessageContentProps) {
         );
     }
 
-    return ForumMessageUtils.read(content).map(function renderSegment({ text, tags }, index) {
+    return ForumMessageUtils.read(content).map(function renderSegment({ text, tags, href }, index) {
         const segment = tags.reduceRight<ReactNode>((child, tag) => createElement(tag, null, child), text);
-        return <Fragment key={index}>{segment}</Fragment>;
+        return href ? (
+            <a key={index} href={href} target="_blank" rel="noopener noreferrer">
+                {segment}
+            </a>
+        ) : (
+            <Fragment key={index}>{segment}</Fragment>
+        );
     });
 }

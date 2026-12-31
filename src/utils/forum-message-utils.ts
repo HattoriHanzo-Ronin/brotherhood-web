@@ -16,7 +16,7 @@ export default class ForumMessageUtils {
         del: "~~",
         code: "`"
     } as const);
-    private static readonly TAG_PATTERN = /\[(\/?)(strong|em|u|del|code)\]/g;
+    private static readonly TAG_PATTERN = /\[(\/?)(strong|em|u|del|code|link)(?:=([^\]]*))?\]/g;
     private static readonly LEGACY_PATTERN = /(\x60)([^\x60\n]+)\1|(\*{1,3}|~~)(?=\S)([\s\S]+?)(?<=\S)\3(?![~*])/g;
 
     /**
@@ -75,17 +75,33 @@ export default class ForumMessageUtils {
         }
 
         return ForumMessageUtils.read(content)
-            .map(function convert({ text, tags }) {
+            .map(function convert({ text, tags, href }) {
                 if (!text.trim()) {
                     return text;
                 }
 
-                return tags.reduceRight(function wrap(value, tag) {
+                const formatted = tags.reduceRight(function wrap(value, tag) {
                     const marker = ForumMessageUtils.MARKDOWN_MARKERS[tag];
                     return marker + value + marker;
                 }, text);
+                return href ? `[${formatted.replaceAll("[", "\\[").replaceAll("]", "\\]")}](<${href}>)` : formatted;
             })
             .join("");
+    }
+
+    /**
+     * Returns a safe external URL for a message link
+     *
+     * @param value Link destination
+     * @returns Normalized HTTP or HTTPS URL when supported
+     */
+    static readLinkUrl(value: string): string | undefined {
+        try {
+            const url = new URL(value);
+            return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
+        } catch {
+            return undefined;
+        }
     }
 
     /**
@@ -122,17 +138,38 @@ export default class ForumMessageUtils {
     private static readRichText(content: string): ForumMessageSegment[] {
         const segments: ForumMessageSegment[] = [];
         const tags = new Map<ForumMessageTag, number>();
+        const links: (string | undefined)[] = [];
         let cursor = 0;
-        for (const { index, 0: marker, 1: closing, 2: name } of content.matchAll(ForumMessageUtils.TAG_PATTERN)) {
-            const tag = FORUM_MESSAGE_FORMAT[name as ForumMessageTag];
+        for (const { index, 0: marker, 1: closing, 2: name, 3: destination } of content.matchAll(
+            ForumMessageUtils.TAG_PATTERN
+        )) {
             if (index > cursor) {
                 segments.push({
                     text: ForumMessageUtils.unescapeText(content.slice(cursor, index)),
-                    tags: [...tags.keys()]
+                    tags: [...tags.keys()],
+                    href: links.at(-1)
                 });
             }
 
             cursor = index + marker.length;
+            if (name === "link") {
+                if (closing) {
+                    links.pop();
+                } else {
+                    let href: string | undefined;
+                    try {
+                        href = ForumMessageUtils.readLinkUrl(decodeURIComponent(destination ?? ""));
+                    } catch {
+                        href = undefined;
+                    }
+
+                    links.push(href);
+                }
+
+                continue;
+            }
+
+            const tag = FORUM_MESSAGE_FORMAT[name as ForumMessageTag];
             const depth = tags.get(tag) ?? 0;
             if (!closing) {
                 tags.set(tag, depth + 1);
@@ -147,7 +184,11 @@ export default class ForumMessageUtils {
             tags.delete(tag);
         }
 
-        segments.push({ text: ForumMessageUtils.unescapeText(content.slice(cursor)), tags: [...tags.keys()] });
+        segments.push({
+            text: ForumMessageUtils.unescapeText(content.slice(cursor)),
+            tags: [...tags.keys()],
+            href: links.at(-1)
+        });
         return segments;
     }
 
@@ -245,6 +286,12 @@ export default class ForumMessageUtils {
 
             for (const tag of tags.toReversed()) {
                 text = text ? `[${tag}]${text}[/${tag}]` : text;
+            }
+
+            const href =
+                child.tagName === "A" ? ForumMessageUtils.readLinkUrl(child.getAttribute("href") ?? "") : undefined;
+            if (href && text) {
+                text = `[link=${encodeURIComponent(href)}]${text}[/link]`;
             }
 
             content += text;
