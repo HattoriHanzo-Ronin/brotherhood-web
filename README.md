@@ -56,17 +56,17 @@ The current version establishes the themed shell, shared API/form infrastructure
 | Town administration  | Create, edit and delete characters in administration mode with both ADMIN and CVZ roles                                                 |
 | Shared events        | Select, create and edit shared events from either character or cat forms; event-aware names and town availability                       |
 | Shared gifts         | Select existing gifts, create or edit shared definitions and assign character-specific points                                           |
-| Character images     | WebP portraits, local fallback, raw image uploads and retries after partial saves                                                       |
+| Character images     | WebP portraits, local fallback, raw JPEG/PNG/WebP uploads and retries after partial saves                                               |
 | Daily interactions   | Record conversations and gifts separately, show their dates and reset completion at UTC midnight                                        |
-| Squad and equipment  | Up to five members, shared stars/skins, roster portraits and global percentage attack/cadence bonuses                                   |
-| Squad administration | Create/edit/delete cats and complete skills; independently create/edit/delete skins and upload their WebP images                        |
+| Squad and equipment  | Up to five members, shared stars/skins, roster portraits and percentage attack/cadence equipment bonuses for squad members              |
+| Squad administration | Create/edit/delete cats and complete skills; independently create/edit/delete skins and upload JPEG, PNG or WebP images                 |
 | Squad catalog        | CVZ-only squad cats, rarity filters, shared name search, WebP portraits, base statistics, skills and nested skins                       |
 | Town filtering       | Combined name, daily interaction and available gift filters; gifts ordered by cost                                                      |
 | CVZ clan             | Independent membership creation/updates, precise progression counters and per-member Markdown copy                                      |
 | Home portal          | Guides and news/events sections with linked category headings and four compact thread previews per category                             |
 | Forum                | FORUM-only groups, categories, threads and replies with title search and pagination                                                     |
 | Moderation           | ADMIN + FORUM in administration mode can manage structure, restrict thread creation and close or reopen threads                         |
-| Message editing      | Shared visual editor with inline formatting, emojis and Markdown source mode                                                            |
+| Message editing      | Shared visual editor with inline formatting, link insertion, emojis, Markdown source mode and a sticky toolbar                          |
 | Forum images         | JPEG, PNG and WebP uploads linked to posts, partial retries and inline image references                                                 |
 | Dialogs              | Shared modal container for event editing and confirmed catalog/forum deletion                                                           |
 
@@ -216,7 +216,7 @@ Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_
 | `POST`   | `/gifts`                            | Create a shared gift name and optional costs                                            |
 | `PATCH`  | `/gifts/:id`                        | Partially update a shared gift name/costs                                               |
 | `GET`    | `/town-characters/:id/image`        | Read a public character image as a Blob                                                 |
-| `PUT`    | `/town-characters/:id/image`        | Upload raw WebP bytes with an empty 204 success response                                |
+| `PUT`    | `/town-characters/:id/image`        | Upload raw JPEG, PNG or WebP bytes with an empty 204 success response                   |
 | `PATCH`  | `/town-characters/:id/interactions` | Record the signed-in CVZ account’s conversation and/or gift date                        |
 | `GET`    | `/town-characters`                  | Read CVZ characters, gifts and nullable per-user interaction metadata                   |
 | `GET`    | `/cvz-events`                       | List events with ADMIN and CVZ roles                                                    |
@@ -228,7 +228,7 @@ Network failures become `NETWORK_ERROR`; unreadable HTTP error bodies use `HTTP_
 | `POST`   | `/squad-cats`                       | Create a cat and its complete skills                                                    |
 | `PATCH`  | `/squad-cats/:id`                   | Update cat fields and optionally replace all skills                                     |
 | `DELETE` | `/squad-cats/:id`                   | Delete the cat, skills and skins                                                        |
-| `PUT`    | `/squad-cats/:id/image`             | Upload raw WebP bytes with an empty 204 response                                        |
+| `PUT`    | `/squad-cats/:id/image`             | Upload raw JPEG, PNG or WebP bytes with an empty 204 response                           |
 | `POST`   | `/squad-cat-skins`                  | Create an independent skin owned by an existing cat                                     |
 | `PATCH`  | `/squad-cat-skins/:id`              | Update only the skin name or attack percentage                                          |
 | `DELETE` | `/squad-cat-skins/:id`              | Delete one skin and its image                                                           |
@@ -253,7 +253,11 @@ Forum pages use /foro, /foro/categorias/:categoryId and /foro/hilos/:threadId. B
 
 ADMIN and FORUM together grant moderation permissions. Administration mode exposes group/category creation and editing, confirmed cascading deletion, category restrictions and thread lock controls. Groups can include several category drafts in the same form. Partial saves retain pending categories without recreating successful records. Administrators can publish a closed thread, change its lock in the edit form or toggle the lock directly.
 
-The shared message editor supports bold, italic, underline, strikethrough, code and emojis. Markdown mode disables visual formatting tools and preserves source text under the [markdown] prefix for rendering and later editing. Visual formatting uses [rich] with permitted inline tags. React renders the resulting text nodes and Markdown uses react-markdown with remark-gfm. The Markdown bundle loads when required.
+The shared message editor supports bold, italic, underline, strikethrough, code, links and emojis. Markdown mode disables visual formatting tools and preserves source text under the [markdown] prefix for rendering and later editing. Visual formatting uses [rich] with permitted inline tags. React renders the resulting text nodes and Markdown uses react-markdown with remark-gfm. The Markdown bundle loads when required.
+
+The link button opens the shared dialog with a URL field and an optional caption, initially populated from selected text. In visual and Markdown modes, insertion replaces the selection or uses the saved caret position. The dialog keeps its insertion range separate from focus changes and does not submit the message form. Only HTTP and HTTPS destinations become clickable links. Visual drafts preserve links as `[link=ENCODED_URL]caption[/link]` inside the existing [rich] format; reopening and conversion to Markdown retain their destination and text.
+
+The rounded message toolbar starts aligned to the left. When scrolling reaches its sticky position below navigation, it centers within the editor and gains an accent border and stronger shadow. It stays available while scrolling through that editor and returns to its normal alignment when scrolling back. The layout also supports narrow screens.
 
 Forum attachments belong to posts. New thread uploads first resolve the initial post ID. Replies use the returned post ID. JPEG, PNG and WebP files are sent as raw binary with their MIME type through the authenticated same-origin client. The API validates the 5 MiB limit and converts images to WebP. The form retains saved messages, successful uploads and failed files so retries skip completed work.
 
@@ -398,7 +402,7 @@ Town characters without an event stay visible. Associated town characters appear
 
 Character cards request `GET /town-characters/:id/image` through the same-origin client and display the returned Blob using an object URL. The local `default-char.webp` is shown while loading and when the image is unavailable, the request fails or decoding fails. Its URL follows Vite's `BASE_URL`. The portrait effect ignores late responses after cleanup and revokes each created object URL when the portrait unmounts or reloads.
 
-The existing add/edit form includes an optional file selector for WebP images, with the API's 5 MiB limit displayed beside it. Image writes require both ADMIN and CVZ and the existing administration-mode controls; public image access does not make the catalog public. Format, size and image-content validation remain in the API. The frontend does not convert other formats.
+The existing add/edit form includes an optional file selector for JPEG, PNG and WebP images, with the API's 5 MiB limit displayed beside it. Image writes require both ADMIN and CVZ and the existing administration-mode controls; public image access does not make the catalog public. Format, size and image-content validation remain in the API. Uploads use the original file as a raw body with its MIME type, following the forum upload convention. Conversion to WebP remains in the API.
 
 A save writes changed character details first, then uploads the selected file using the returned ID. An image-only edit skips the details request, including editing by a known UUID when the list is unavailable. Successful uploads return 204 without JSON parsing and increment that character's portrait version so the card reloads its image.
 
@@ -455,7 +459,7 @@ The simulator keeps the existing calculation: star attack is `attack × attackMu
 
 The Escuadrón button appears in the header before name search on the squad-cat page. Each card can add or remove that cat with a centered button at the top of its portrait/name panel, retaining normal inner spacing. The shared context keeps up to five distinct members; once full, remaining add actions are disabled while existing members can still be removed. The menu shows their active skin portraits, rarity outline/shadow and selected stars, with a remove control over each image.
 
-The same menu applies or clears global equipment percentages. Equipment affects all displayed cats, including those outside the squad: attack equipment is `(starAttack + truncatedSkinBonus) × attackPercent / 100`, and cadence equipment is `baseCadence × attackSpeedPercent / 100`. Both are added to their corresponding values; critical chance, range and skills are unaffected. The card breakdown shows base, skin and equipment separately. Integer attack presentation keeps the displayed contributions consistent with the displayed total while calculations retain precision.
+The same menu applies or clears global equipment percentages. Equipment affects only current squad members: attack equipment is `(starAttack + truncatedSkinBonus) × attackPercent / 100`, and cadence equipment is `baseCadence × attackSpeedPercent / 100`. Both are added to their corresponding values; critical chance, range and skills are unaffected. Member cards show base, skin and equipment separately. Cats outside the squad retain their star/skin simulation without equipment totals or breakdowns; adding or removing a member updates these values immediately. Integer attack presentation keeps the displayed contributions consistent with the displayed total while calculations retain precision.
 
 Membership, equipment, stars and selected skin IDs use one AppContextProvider. Filtering never removes members: synchronization uses the full HTTP list. Successful cat edits refresh member data; main-image uploads refresh the affected member portrait. Skin edits and image reloads share the same latest metadata and image counters as the cards. Removing a skin restores the original image, and deleting a cat removes it from the squad. None of these local simulation controls sends a mutation or opens another socket; actual administration continues to use its existing API routes.
 
@@ -467,7 +471,7 @@ The cat form submits changed fields only. Sending skills replaces the complete c
 
 Each cat exposes separate skin creation and each nested skin has edit/delete controls. Creation sends the existing cat's ID, skin name and attack percentage to `/squad-cat-skins`; updates send only changed name/percentage fields and preserve the owner. Skin saves never submit the cat's skills or modify base attack. These controls use the nested data already available in the catalog rather than loading an additional standalone skin list. Mutation responses update the owning cat's nested skins and trigger HTTP revalidation.
 
-Cat and skin images are optional raw WebP uploads of up to 5 MiB. Metadata is saved first, and a skin upload uses the skin ID returned by its creation. Image-only changes skip JSON mutations. If metadata succeeds but image upload fails, the form locks the saved fields and offers upload-only retry or finishing without an image. Successful uploads reload only the corresponding portrait. JSON and empty 204 responses use the existing transport.
+Cat and skin images are optional raw JPEG, PNG or WebP uploads of up to 5 MiB. The frontend sends the original file and MIME type, while API validation and conversion keep stored portraits in WebP. Metadata is saved first, and a skin upload uses the skin ID returned by its creation. Image-only changes skip JSON mutations. If metadata succeeds but image upload fails, the form locks the saved fields and offers upload-only retry or finishing without an image. Successful uploads reload only the corresponding portrait. JSON and empty 204 responses use the existing transport.
 
 Deletion confirmations distinguish a cat with all its skills, skins and images from a single skin with its image. Missing-record responses refresh the list and close stale editors. Existing search, rarity filtering, session isolation and HTTP-only squad synchronization remain in use.
 
@@ -691,7 +695,7 @@ brotherhood-web/
 
 - **Responsive editing:** character and shared-gift forms sit side by side when space permits, while gift selections adapt to the character form’s available width.
 
-- **Image-specific transport:** Blob reads and raw WebP writes reuse the same-origin client with a longer timeout.
+- **Image-specific transport:** Blob reads and raw JPEG/PNG/WebP writes reuse the same-origin client with a longer timeout.
 - **Preserved partial saves:** failed image uploads retain saved details and allow upload-only retry.
 
 - **Read-only squad catalog:** CVZ reads include nested skills and skins; each skin image uses its own ID, without requesting the administrative skin list or adding notification entities.
