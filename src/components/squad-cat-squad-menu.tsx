@@ -102,8 +102,8 @@ export default function SquadCatSquadMenu(props: SquadCatSquadMenuProps) {
                 >
                     <h2>Equipamiento del escuadrón</h2>
                     <p className="form-notice">
-                        Se aplica a todos los gatos. El ataque incluye las estrellas y la skin seleccionada; la cadencia
-                        utiliza su valor base.
+                        Se aplica a los gatos del escuadrón. El ataque incluye las estrellas y la skin seleccionada; la
+                        cadencia utiliza su valor base.
                     </p>
                     <div className="form-field">
                         <label htmlFor={`${id}-attack`} className="squad-cat-equipment-attack">
