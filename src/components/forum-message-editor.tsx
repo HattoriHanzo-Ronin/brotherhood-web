@@ -26,6 +26,9 @@ export default function ForumMessageEditor(props: ForumMessageEditorProps) {
     const modeSnapshot = useRef<ForumMessageModeSnapshot | null>(null);
     const selection = useRef<Range | null>(null);
     const linkSelection = useRef<Range | null>(null);
+    const toolbarAnchor = useRef<HTMLSpanElement>(null);
+    const toolbarTrack = useRef<HTMLDivElement>(null);
+    const [isToolbarFloating, setIsToolbarFloating] = useState<boolean>(false);
     const markdownSelection = useRef<readonly [number, number] | null>(null);
     const [linkTarget, setLinkTarget] = useState<HTMLElement | null>(null);
     const [linkText, setLinkText] = useState<string>("");
@@ -48,6 +51,24 @@ export default function ForumMessageEditor(props: ForumMessageEditorProps) {
 
         form?.addEventListener("reset", clearImages);
         return () => form?.removeEventListener("reset", clearImages);
+    }, []);
+
+    useEffect(() => {
+        const anchor = toolbarAnchor.current;
+        const track = toolbarTrack.current;
+        if (!anchor || !track) {
+            return undefined;
+        }
+
+        const offset = Number.parseFloat(window.getComputedStyle(track).insetBlockStart);
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                setIsToolbarFloating(entry.boundingClientRect.top < (entry.rootBounds?.top ?? offset));
+            },
+            { rootMargin: `-${offset}px 0px 0px 0px`, threshold: 0 }
+        );
+        observer.observe(anchor);
+        return () => observer.disconnect();
     }, []);
 
     useLayoutEffect(() => {
@@ -243,119 +264,128 @@ export default function ForumMessageEditor(props: ForumMessageEditorProps) {
             <span id={`${id}-label`} className="forum-message-label">
                 {label}
             </span>
-            <div className="forum-message-tools" role="group" aria-label="Formato del mensaje">
-                <button
-                    className="form-action-secondary forum-message-tool"
-                    type="button"
-                    aria-label="Markdown"
-                    aria-pressed={isMarkdown}
-                    title="Markdown"
-                    onClick={toggleMode}
-                >
-                    M↓
-                </button>
-                {FORMAT_OPTIONS.map(function renderFormat({ label: formatLabel, symbol, command, shortcut }) {
-                    return (
+            <span className="forum-message-toolbar-anchor" ref={toolbarAnchor} aria-hidden="true" />
+            <div
+                className="forum-message-toolbar-track"
+                ref={toolbarTrack}
+                data-floating={isToolbarFloating || undefined}
+            >
+                <div className="forum-message-toolbar">
+                    <div className="forum-message-tools" role="group" aria-label="Formato del mensaje">
                         <button
-                            key={command}
-                            type="button"
                             className="form-action-secondary forum-message-tool"
-                            data-format={command}
-                            aria-label={formatLabel}
-                            aria-pressed={!isMarkdown && activeFormats.includes(command)}
-                            disabled={isMarkdown}
-                            aria-keyshortcuts={shortcut ? `Control+${shortcut} Meta+${shortcut}` : undefined}
-                            title={formatLabel}
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => applyFormat(command)}
+                            type="button"
+                            aria-label="Markdown"
+                            aria-pressed={isMarkdown}
+                            title="Markdown"
+                            onClick={toggleMode}
                         >
-                            {symbol}
+                            M↓
                         </button>
-                    );
-                })}
-                <button
-                    className="form-action-secondary forum-message-tool"
-                    type="button"
-                    aria-label="Emojis"
-                    aria-expanded={showEmojis}
-                    aria-controls={`${id}-emojis`}
-                    title="Emojis"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => setShowEmojis(!showEmojis)}
-                >
-                    <span aria-hidden="true">😊</span>
-                </button>
-                <button
-                    className="form-action-secondary forum-message-tool"
-                    type="button"
-                    aria-label="Añadir enlace"
-                    title="Añadir enlace"
-                    aria-haspopup="dialog"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={({ currentTarget }) => {
-                        syncSelection();
-                        linkSelection.current = selection.current?.cloneRange() ?? null;
-                        const input = markdownInput.current;
-                        markdownSelection.current = input ? [input.selectionStart, input.selectionEnd] : null;
-                        setLinkText(
-                            input
-                                ? input.value.slice(input.selectionStart, input.selectionEnd)
-                                : (selection.current?.toString() ?? "")
-                        );
-                        setLinkError("");
-                        setLinkTarget(currentTarget.closest<HTMLElement>(".app-shell"));
-                    }}
-                >
-                    <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                    >
-                        <path d="m10 13 4-4m-5 7-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 0 2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" />
-                    </svg>
-                </button>
-                <button
-                    className="form-action-secondary forum-message-tool"
-                    type="button"
-                    aria-label="Añadir imagen"
-                    title="Añadir imagen (JPEG, PNG o WebP, hasta 5 MiB por archivo)"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => imageInput.current?.click()}
-                >
-                    <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                    >
-                        <rect x="3" y="4" width="18" height="16" rx="2" />
-                        <circle cx="8.5" cy="9" r="1.5" />
-                        <path d="m3 17 4-4 3 3 4-5 7 6" />
-                    </svg>
-                </button>
-            </div>
-            <div id={`${id}-emojis`} hidden={!showEmojis}>
-                <div className="forum-message-tools" role="group" aria-label="Elegir emoji">
-                    {EMOJIS.map(function renderEmoji(emoji) {
-                        return (
-                            <button
-                                key={emoji}
-                                className="form-action-secondary forum-message-tool"
-                                type="button"
-                                onMouseDown={(event) => event.preventDefault()}
-                                onClick={() => insertEmoji(emoji)}
+                        {FORMAT_OPTIONS.map(function renderFormat({ label: formatLabel, symbol, command, shortcut }) {
+                            return (
+                                <button
+                                    key={command}
+                                    type="button"
+                                    className="form-action-secondary forum-message-tool"
+                                    data-format={command}
+                                    aria-label={formatLabel}
+                                    aria-pressed={!isMarkdown && activeFormats.includes(command)}
+                                    disabled={isMarkdown}
+                                    aria-keyshortcuts={shortcut ? `Control+${shortcut} Meta+${shortcut}` : undefined}
+                                    title={formatLabel}
+                                    onMouseDown={(event) => event.preventDefault()}
+                                    onClick={() => applyFormat(command)}
+                                >
+                                    {symbol}
+                                </button>
+                            );
+                        })}
+                        <button
+                            className="form-action-secondary forum-message-tool"
+                            type="button"
+                            aria-label="Emojis"
+                            aria-expanded={showEmojis}
+                            aria-controls={`${id}-emojis`}
+                            title="Emojis"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => setShowEmojis(!showEmojis)}
+                        >
+                            <span aria-hidden="true">😊</span>
+                        </button>
+                        <button
+                            className="form-action-secondary forum-message-tool"
+                            type="button"
+                            aria-label="Añadir enlace"
+                            title="Añadir enlace"
+                            aria-haspopup="dialog"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={({ currentTarget }) => {
+                                syncSelection();
+                                linkSelection.current = selection.current?.cloneRange() ?? null;
+                                const input = markdownInput.current;
+                                markdownSelection.current = input ? [input.selectionStart, input.selectionEnd] : null;
+                                setLinkText(
+                                    input
+                                        ? input.value.slice(input.selectionStart, input.selectionEnd)
+                                        : (selection.current?.toString() ?? "")
+                                );
+                                setLinkError("");
+                                setLinkTarget(currentTarget.closest<HTMLElement>(".app-shell"));
+                            }}
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.7"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
                             >
-                                {emoji}
-                            </button>
-                        );
-                    })}
+                                <path d="m10 13 4-4m-5 7-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 0 2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" />
+                            </svg>
+                        </button>
+                        <button
+                            className="form-action-secondary forum-message-tool"
+                            type="button"
+                            aria-label="Añadir imagen"
+                            title="Añadir imagen (JPEG, PNG o WebP, hasta 5 MiB por archivo)"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => imageInput.current?.click()}
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.7"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                            >
+                                <rect x="3" y="4" width="18" height="16" rx="2" />
+                                <circle cx="8.5" cy="9" r="1.5" />
+                                <path d="m3 17 4-4 3 3 4-5 7 6" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div id={`${id}-emojis`} hidden={!showEmojis}>
+                        <div className="forum-message-tools" role="group" aria-label="Elegir emoji">
+                            {EMOJIS.map(function renderEmoji(emoji) {
+                                return (
+                                    <button
+                                        key={emoji}
+                                        className="form-action-secondary forum-message-tool"
+                                        type="button"
+                                        onMouseDown={(event) => event.preventDefault()}
+                                        onClick={() => insertEmoji(emoji)}
+                                    >
+                                        {emoji}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
                 </div>
             </div>
             {isMarkdown ? (
