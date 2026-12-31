@@ -177,7 +177,7 @@ export default function SquadCatCard(props: SquadCatCardProps) {
     const selectedSkinId = equippedSkins[id] ?? null;
     const selectedSkin = skins.find(({ id: currentId }) => currentId === selectedSkinId) ?? null;
     const { attackMultiplier, power } = SQUAD_CAT_STARS[stars];
-    const { stats } = calculateSquadCat({ cat, stars, skin: selectedSkin, equipment });
+    const { stats } = calculateSquadCat({ cat, stars, skin: selectedSkin, equipment: isInSquad ? equipment : null });
 
     useEffect(() => {
         if (selectedSkinId && !selectedSkin) {
@@ -238,7 +238,9 @@ export default function SquadCatCard(props: SquadCatCardProps) {
                                 {SQUAD_CAT_STATS.map(function renderStat({ field, label, icon, integer, percent }) {
                                     const { base, skinBonus, equipmentBonus, total } = stats[field];
                                     const hasEquipment =
-                                        equipment !== null && (field === "attack" || field === "attack_speed");
+                                        isInSquad &&
+                                        equipment !== null &&
+                                        (field === "attack" || field === "attack_speed");
                                     const showSkin = selectedSkin !== null && field === "attack";
                                     const displayedBase = integer ? Math.round(base) : base;
                                     const displayedTotal = integer ? Math.round(total) : total;
