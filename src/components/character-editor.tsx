@@ -310,13 +310,13 @@ export default function CharacterEditor(props: CharacterEditorProps) {
                     <input
                         id="character-editor-image"
                         type="file"
-                        accept="image/webp"
+                        accept="image/jpeg,image/png,image/webp"
                         aria-describedby="character-image-format"
                         onChange={({ currentTarget: { files } }) => setImage(files?.[0] ?? null)}
                         disabled={isBusy}
                     />
                     <span id="character-image-format" className="form-notice">
-                        WebP, hasta 5 MiB.
+                        JPEG, PNG o WebP, hasta 5 MiB.
                     </span>
                 </div>
                 {savedCharacter && !isSubmitting && (

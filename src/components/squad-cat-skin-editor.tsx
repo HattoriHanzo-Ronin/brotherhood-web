@@ -106,11 +106,11 @@ export default function SquadCatSkinEditor(props: SquadCatSkinEditorProps) {
                 </div>
             </fieldset>
             <div className="form-field">
-                <label htmlFor="squad-skin-image">Imagen WebP de la skin (hasta 5 MiB)</label>
+                <label htmlFor="squad-skin-image">Imagen JPEG, PNG o WebP de la skin (hasta 5 MiB)</label>
                 <input
                     id="squad-skin-image"
                     type="file"
-                    accept="image/webp"
+                    accept="image/jpeg,image/png,image/webp"
                     disabled={isSubmitting}
                     onChange={({ currentTarget: { files } }) => setImage(files?.[0] ?? null)}
                 />

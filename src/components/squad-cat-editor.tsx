@@ -361,11 +361,11 @@ export default function SquadCatEditor(props: SquadCatEditorProps) {
                 </fieldset>
             </fieldset>
             <div className="form-field">
-                <label htmlFor="squad-cat-image">Imagen WebP (hasta 5 MiB)</label>
+                <label htmlFor="squad-cat-image">Imagen JPEG, PNG o WebP (hasta 5 MiB)</label>
                 <input
                     id="squad-cat-image"
                     type="file"
-                    accept="image/webp"
+                    accept="image/jpeg,image/png,image/webp"
                     disabled={isSubmitting}
                     onChange={({ currentTarget: { files } }) => setImage(files?.[0] ?? null)}
                 />

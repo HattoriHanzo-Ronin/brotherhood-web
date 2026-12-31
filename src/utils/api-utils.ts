@@ -446,7 +446,7 @@ export default class ApiUtils {
      * Updates a squad cat image
      *
      * @param {string} params.id Cat identifier
-     * @param {File} params.file WebP image
+     * @param {File} params.file JPEG, PNG or WebP image
      * @returns {Promise<ApiResponse<void>>} Upload result
      */
     saveSquadCatImage({ id, file }: SaveSquadCatImageRequest): Promise<ApiResponse<void>> {
@@ -491,7 +491,7 @@ export default class ApiUtils {
      * Updates a squad cat skin image
      *
      * @param {string} params.id Skin identifier
-     * @param {File} params.file WebP image
+     * @param {File} params.file JPEG, PNG or WebP image
      * @returns {Promise<ApiResponse<void>>} Upload result
      */
     saveSquadCatSkinImage({ id, file }: SaveSquadCatSkinImageRequest): Promise<ApiResponse<void>> {
@@ -748,10 +748,10 @@ export default class ApiUtils {
     }
 
     /**
-     * Saves a WebP image for a town character
+     * Saves an image for a town character
      *
      * @param {string} params.id Character identifier
-     * @param {File} params.file Image to store
+     * @param {File} params.file JPEG, PNG or WebP image
      * @returns {Promise<ApiResponse<void>>} Image save result
      */
     saveCharacterImage({ id, file }: SaveCharacterImageRequest): Promise<ApiResponse<void>> {
